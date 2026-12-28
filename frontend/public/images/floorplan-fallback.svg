@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F8FAFC"/>
+  <rect x="60" y="45" width="680" height="410" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+  <line x1="60" y1="230" x2="450" y2="230" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="310" y1="45" x2="310" y2="455" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="450" y1="45" x2="450" y2="330" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="450" y1="210" x2="740" y2="210" stroke="#0F172A" stroke-width="2.5"/>
+  <line x1="310" y1="330" x2="740" y2="330" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="75" y="60" width="220" height="155" fill="#059669" fill-opacity="0.08"/>
+  <rect x="465" y="60" width="260" height="135" fill="#D4AF37" fill-opacity="0.1"/>
+  <text x="185" y="142" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="18" font-weight="700">Master Bedroom</text>
+  <text x="185" y="166" text-anchor="middle" fill="#64748B" font-family="sans-serif" font-size="13">16' x 14'</text>
+  <text x="380" y="142" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="16" font-weight="700">Bath</text>
+  <text x="595" y="128" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="18" font-weight="700">Living &amp; Dining</text>
+  <text x="595" y="152" text-anchor="middle" fill="#64748B" font-family="sans-serif" font-size="13">24' x 18'</text>
+  <text x="185" y="345" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="18" font-weight="700">Bedroom 2</text>
+  <text x="595" y="275" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-size="18" font-weight="700">Modular Kitchen</text>
+  <text x="525" y="398" text-anchor="middle" fill="#059669" font-family="sans-serif" font-size="17" font-weight="700">Private Balcony &amp; Deck</text>
+</svg>

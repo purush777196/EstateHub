@@ -1,0 +1,31 @@
+{
+  "brand": {
+    "name": "EstateHub",
+    "tagline": "Discover. Invest. Live Better."
+  },
+  "nav": {
+    "buy": "Buy",
+    "rent": "Rent",
+    "sell": "Sell",
+    "commercial": "Commercial",
+    "projects": "Projects",
+    "agents": "Agents",
+    "builders": "Builders",
+    "map": "Map Search",
+    "compare": "Compare",
+    "login": "Login",
+    "register": "Register"
+  },
+  "common": {
+    "search": "Search properties, cities, projects...",
+    "clearFilters": "Clear Filters",
+    "save": "Save",
+    "saved": "Saved",
+    "compare": "Compare",
+    "viewDetails": "View Details",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "exportCsv": "Export CSV",
+    "simulatedNotice": "Simulated Demo Mode"
+  }
+}
