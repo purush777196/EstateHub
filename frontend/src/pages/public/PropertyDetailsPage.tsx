@@ -22,6 +22,7 @@ import { PropertyMap } from '@/components/property/PropertyMap';
 import { Badge, Button, Card, ErrorState, Input, Modal } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
 import { PropertyEnquiryForm } from '@/features/buyer/components/PropertyEnquiryForm';
+import { ScheduleVisitForm } from '@/features/buyer/components/ScheduleVisitForm';
 import { viewHistoryService } from '@/features/buyer/services/viewHistory.service';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
@@ -30,7 +31,7 @@ import { formatArea, formatINR } from '@/utils';
 
 export const PropertyDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { properties, scheduleVisit, submitOffer } = usePropertyStore();
+  const { properties, submitOffer } = usePropertyStore();
   const currentUser = useAuthStore((s) => s.currentUser);
   const {
     savedPropertyIds,
@@ -44,8 +45,6 @@ export const PropertyDetailsPage: React.FC = () => {
 
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [visitDate, setVisitDate] = useState('2027-01-18');
-  const [visitSlot, setVisitSlot] = useState('11:00 AM');
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [offerAmount, setOfferAmount] = useState(property ? Math.round(property.price * 0.95) : 0);
 
@@ -76,19 +75,6 @@ export const PropertyDetailsPage: React.FC = () => {
   const recentlyViewed = properties
     .filter((p) => p.id !== property.id && recentlyViewedIds.includes(p.id))
     .slice(0, 3);
-
-  const handleVisit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = scheduleVisit({
-      propertyId: property.id,
-      buyerId: currentUser?.id ?? 'buyer-001',
-      buyerName: currentUser?.name ?? 'Demo Buyer',
-      scheduledDate: visitDate,
-      timeSlot: visitSlot,
-      visitType: 'IN_PERSON',
-    });
-    if (res.ok) toast.success(res.message);
-  };
 
   const handleOffer = (e: React.FormEvent) => {
     e.preventDefault();
@@ -332,13 +318,7 @@ export const PropertyDetailsPage: React.FC = () => {
               <Calendar className="h-5 w-5 text-[#D4AF37]" />
               <h3 className="font-display text-base font-bold">Schedule Property Visit</h3>
             </div>
-            <form onSubmit={handleVisit} className="space-y-3">
-              <Input type="date" value={visitDate} onChange={(e) => setVisitDate(e.target.value)} />
-              <Input value={visitSlot} onChange={(e) => setVisitSlot(e.target.value)} placeholder="Time slot" />
-              <Button type="submit" variant="primary" className="w-full">
-                Request Site Visit
-              </Button>
-            </form>
+            <ScheduleVisitForm propertyId={property.id} />
           </Card>
         </div>
       </div>
