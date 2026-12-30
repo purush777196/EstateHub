@@ -7,7 +7,7 @@ import { include, propertyAmenities, propertyLocation, seller } from './sellerPr
 
 export const editSchema = propertySchema.omit({ listingType: true, category: true, furnishing: true })
   .partial().strict().refine(input => Object.keys(input).length > 0, 'Provide at least one change');
-type Patch = z.infer<typeof editSchema>;
+type Patch = z.infer<typeof editSchema> & { negotiable?: boolean };
 
 const owned = (ownerId: string, id: string) => ({
   id, ownerId, owner: seller(ownerId), archivedAt: null,
@@ -16,14 +16,14 @@ const audit = (actorId: string, entityId: string) => ({
   actorId, entityId, actorRole: 'SELLER', entityType: 'Property', action: 'PROPERTY_UPDATED',
 } as const);
 
-export async function editProperty(ownerId: string, id: string, patch: Patch, requestId?: string) {
+export async function editProperty(ownerId: string, id: string, patch: Patch, requestId?: string, pricing = false) {
   try {
     return await prisma.$transaction(async tx => {
       const where = owned(ownerId, id);
       const item = await tx.property.findFirst({ where, include });
       if (!item) throw ApiError.notFound('Property not found');
-      if (item.status !== 'DRAFT' && item.status !== 'REJECTED') {
-        throw ApiError.conflict('Only draft and rejected properties can be edited');
+      if (item.status !== 'DRAFT' && item.status !== 'REJECTED' && !(pricing && item.status === 'PUBLISHED')) {
+        throw ApiError.conflict(pricing ? 'Pricing is locked for this listing status' : 'Only draft and rejected properties can be edited');
       }
 
       const before = {
@@ -75,7 +75,7 @@ export function propertyHistory(ownerId: string, id: string) {
     if (!item) throw ApiError.notFound('Property not found');
     return tx.auditLog.findMany({
       where: audit(ownerId, id),
-      select: { id: true, createdAt: true, metadata: true },
+      select: { id: true, actorId: true, createdAt: true, metadata: true },
       orderBy: { createdAt: 'desc' },
     });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });

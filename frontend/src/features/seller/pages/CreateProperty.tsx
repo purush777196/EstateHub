@@ -17,6 +17,7 @@ export interface Listing extends Omit<PropertyInput, 'price' | 'builtUpArea' | '
   id: string;
   title: string;
   price: string;
+  negotiable: boolean;
   listingType: 'SALE' | 'RENT';
   builtUpArea: string;
   furnishing: string | null;

@@ -81,7 +81,7 @@ export interface Property {
   category: PropertyCategory;
   price: number; // INR total price or monthly rent when intent === 'RENT'
   negotiable: boolean;
-  priceHistory: { date: string; price: number }[];
+  priceHistory: { date: string; price: number; actorId?: string }[];
   city: string;
   locality: string;
   address: string;

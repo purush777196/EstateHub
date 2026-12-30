@@ -77,7 +77,7 @@ export default function EditProperty({ id, status, remote, replace }: Props) {
         const result = usePropertyStore.getState().updateProperty(id, {
           ...details, address: values.addressLine,
           ...(item.locality === initial.pincode ? { locality: values.pincode } : {}),
-        });
+        }, item.ownerId);
         if (!result.ok) throw new Error(result.message);
         recordDemoChanges(id, changes);
       } else {

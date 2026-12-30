@@ -8,10 +8,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useSearchParams } from 'react-router-dom';
+import PropertyPricing from './PropertyPricing';
 import PropertyImageUploader from './PropertyImageUploader';
 import { PageHeader } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
+import { Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
 import ArchivedProperties from './ArchivedProperties';
 import PropertyArchiveDialog, { type ArchiveRequest } from './PropertyArchiveDialog';
@@ -122,7 +123,7 @@ function SellerListings() {
                 <div className="flex flex-wrap gap-1.5">
                   {editor}
                   {!archived && <Link className="self-center px-2 text-sm font-medium underline"
-                    to={'/seller/media-pricing?property=' + encodeURIComponent(id)}>Images</Link>}
+                    to={'/seller/media-pricing?property=' + encodeURIComponent(id)}>Images &amp; pricing</Link>}
                   {status === 'DRAFT' && <>
                     <Button size="sm" variant="secondary" onClick={() => advance('PENDING_APPROVAL')}>Submit</Button>
                     <Button size="sm" variant="danger" onClick={() => ask('delete')}>Delete Draft</Button>
@@ -162,14 +163,17 @@ function SellerMedia({ initial }: { initial: string }) {
   if (failed) return <Button onClick={retry}>Retry loading properties</Button>;
   if (!item) return <Link to="/seller/listings">Add a property to manage its images</Link>;
   return <div className="space-y-6">
-    <PageHeader title="Property Media & Pricing Management" subtitle="Manage your gallery and primary cover image." />
+    <PageHeader title="Property Media & Pricing Management" subtitle="Manage pricing, price history and property images." />
     <Card className="space-y-4">
       <Select aria-label="Property" value={item.id} onChange={e => select(e.target.value)}>
         {items.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
       </Select>
       <EditProperty key={item.id} id={item.id} status={item.status} remote={item} replace={replace} />
-      <PropertyImageUploader key={'gallery-' + item.id} id={item.id} initial={item.images}
-        onSaved={images => replace({ ...item, images })} />
+      <div className="grid gap-6 md:grid-cols-2">
+        <PropertyImageUploader key={'gallery-' + item.id} id={item.id} initial={item.images}
+          onSaved={images => replace({ ...item, images })} />
+        <PropertyPricing key={[item.id, item.price, item.negotiable].join('-')} item={item} replace={replace} />
+      </div>
     </Card>
   </div>;
 }
@@ -179,8 +183,6 @@ function DemoMedia({ ownerId, initial }: { ownerId?: string; initial: string }) 
   const properties = all.filter(p => p.ownerId === ownerId && p.listingStatus !== 'ARCHIVED');
   const [selectedId, setSelectedId] = useState(initial);
   const prop = properties.find((p) => p.id === selectedId) ?? properties[0];
-  const [newPrice, setNewPrice] = useState(String(prop?.price ?? 0));
-  const [discountPct, setDiscountPct] = useState('5');
   const [tourUrl, setTourUrl] = useState(prop?.virtualTourUrl ?? '');
 
   if (!prop) return <Link to="/seller/listings">Add a property to manage its images</Link>;
@@ -195,7 +197,6 @@ function DemoMedia({ ownerId, initial }: { ownerId?: string; initial: string }) 
             const next = properties.find((p) => p.id === e.target.value);
             setSelectedId(e.target.value);
             if (next) {
-              setNewPrice(String(next.price));
               setTourUrl(next.virtualTourUrl ?? '');
             }
           }}
@@ -212,60 +213,15 @@ function DemoMedia({ ownerId, initial }: { ownerId?: string; initial: string }) 
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-sm font-bold">Pricing, Discount &amp; Virtual Tour</h3>
-            <Input type="number" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                min={0}
-                max={40}
-                value={discountPct}
-                onChange={(e) => setDiscountPct(e.target.value)}
-                className="w-24"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const discounted = Math.round(prop.price * (1 - (Number(discountPct) || 0) / 100));
-                  setNewPrice(String(discounted));
-                  updateProperty(prop.id, { price: discounted });
-                  toast.success(`Applied ${discountPct}% discount to asking price.`);
-                }}
-              >
-                Apply % Discount
-              </Button>
-              <Badge variant="gold">Save to log history</Badge>
-            </div>
-            <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="Virtual tour URL" />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  const res = updateProperty(prop.id, { price: Number(newPrice), virtualTourUrl: tourUrl });
-                  if (res.ok) toast.success('Price & media metadata updated.');
-                }}
-              >
-                Save Pricing &amp; Tour
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  updateProperty(prop.id, { negotiable: !prop.negotiable });
-                  toast.success(`Negotiable set to ${!prop.negotiable}`);
-                }}
-              >
-                Negotiable: {prop.negotiable ? 'Yes' : 'No'}
-              </Button>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/50">
-              <p className="mb-1 font-bold">Price History</p>
-              {prop.priceHistory.map((h, i) => (
-                <p key={i} className="text-slate-500">
-                  {h.date}: <strong className="text-slate-900 dark:text-white">{formatINR(h.price)}</strong>
-                </p>
-              ))}
-            </div>
+            <PropertyPricing key={[prop.id, prop.price, prop.negotiable].join('-')} item={prop} />
+            <label className="block text-sm font-medium">Virtual tour URL
+              <Input value={tourUrl} onChange={e => setTourUrl(e.target.value)} />
+            </label>
+            <Button variant="outline" onClick={() => {
+              const result = updateProperty(prop.id, { virtualTourUrl: tourUrl });
+              if (result.ok) toast.success('Virtual tour saved');
+              else toast.error(result.message);
+            }}>Save virtual tour</Button>
           </div>
         </div>
       </Card>
