@@ -9,12 +9,12 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
   if (!bearerToken) {
-    return next(new ApiError(401, 'Authentication required'));
+    return next(ApiError.unauthorized('Authentication required'));
   }
 
   const payload = verifyAuthToken(bearerToken);
   if (!payload) {
-    return next(new ApiError(401, 'Invalid or expired authentication token'));
+    return next(ApiError.unauthorized('Invalid or expired authentication token'));
   }
 
   (req as RequestWithMeta).user = {
@@ -29,10 +29,10 @@ export function requireRole(...allowedRoles: UserRole[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const user = (req as RequestWithMeta).user;
     if (!user) {
-      return next(new ApiError(401, 'Authentication required'));
+      return next(ApiError.unauthorized('Authentication required'));
     }
     if (!allowedRoles.includes(user.role)) {
-      return next(new ApiError(403, 'Insufficient role permissions for this resource'));
+      return next(ApiError.forbidden('Insufficient role permissions for this resource'));
     }
     next();
   };
@@ -45,7 +45,7 @@ export function requireOwnership(
     try {
       const user = (req as RequestWithMeta).user;
       if (!user) {
-        return next(new ApiError(401, 'Authentication required'));
+        return next(ApiError.unauthorized('Authentication required'));
       }
       if (user.role === 'SUPER_ADMIN') {
         return next();
@@ -55,7 +55,7 @@ export function requireOwnership(
         return next(ApiError.notFound('Requested resource was not found'));
       }
       if (ownerId !== user.id) {
-        return next(new ApiError(403, 'You do not have ownership access to this resource'));
+        return next(ApiError.forbidden('You do not have ownership access to this resource'));
       }
       next();
     } catch (err) {
@@ -63,3 +63,5 @@ export function requireOwnership(
     }
   };
 }
+
+export const requireBuyerProfileOwnership = requireOwnership;

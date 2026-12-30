@@ -41,10 +41,54 @@ export interface BuyerProfileDto extends BuyerProfileFormValues {
   email: string;
 }
 
+function toBackendCategory(cat: BuyerProfileFormValues['preferredPropertyType']): string | null {
+  if (cat === 'ALL') return null;
+  if (cat === 'OFFICE_SPACE') return 'OFFICE';
+  return cat;
+}
+
+function fromBackendCategory(cat: string | null | undefined): BuyerProfileFormValues['preferredPropertyType'] {
+  if (!cat) return 'ALL';
+  if (cat === 'OFFICE') return 'OFFICE_SPACE';
+  if (cat === 'COMMERCIAL') return 'OFFICE_SPACE';
+  return cat as BuyerProfileFormValues['preferredPropertyType'];
+}
+
 export const buyerProfileService = {
-  async getProfile(): Promise<ApiResponse<BuyerProfileDto>> {
-    if (!ENV_CONFIG.useMockApi) {
-      return backendApiClient.get<BuyerProfileDto>('/buyer/profile');
+  async getProfile(useMock = ENV_CONFIG.useMockApi): Promise<ApiResponse<BuyerProfileDto>> {
+    if (!useMock) {
+      const res = await backendApiClient.get<BuyerProfileDto & { preferredPropertyType: string | null }>(
+        '/buyer/profile',
+        { bypassMockGuard: true },
+      );
+      if (!res.success || !res.data) {
+        return {
+          success: false,
+          statusCode: res.statusCode,
+          error: res.error,
+          errors: res.errors,
+          source: 'API',
+        };
+      }
+      const normalized: BuyerProfileDto = {
+        ...res.data,
+        preferredPropertyType: fromBackendCategory(res.data.preferredPropertyType),
+      };
+      useAuthStore.getState().updateCurrentUser({
+        name: normalized.fullName,
+        phone: normalized.phone,
+        city: normalized.city,
+      });
+      usePreferenceStore.getState().setBuyerProfilePreferences({
+        address: normalized.address,
+        preferredPropertyType: normalized.preferredPropertyType,
+        preferredLocation: normalized.preferredLocation,
+        budgetMin: normalized.budgetMin,
+        budgetMax: normalized.budgetMax,
+        preferredBedrooms: normalized.preferredBedrooms,
+        preferredFurnishing: normalized.preferredFurnishing,
+      });
+      return { success: true, data: normalized, message: res.message, source: 'API' };
     }
 
     const user = useAuthStore.getState().currentUser;
@@ -69,14 +113,48 @@ export const buyerProfileService = {
     };
   },
 
-  async updateProfile(values: BuyerProfileFormValues): Promise<ApiResponse<BuyerProfileDto>> {
-    if (!ENV_CONFIG.useMockApi) {
+  async updateProfile(
+    values: BuyerProfileFormValues,
+    useMock = ENV_CONFIG.useMockApi,
+  ): Promise<ApiResponse<BuyerProfileDto>> {
+    if (!useMock) {
       const payload = {
         ...values,
-        preferredPropertyType:
-          values.preferredPropertyType === 'ALL' ? null : (values.preferredPropertyType as PropertyCategory),
+        preferredPropertyType: toBackendCategory(values.preferredPropertyType),
       };
-      return backendApiClient.put<BuyerProfileDto>('/buyer/profile', payload);
+      const res = await backendApiClient.put<BuyerProfileDto & { preferredPropertyType: string | null }>(
+        '/buyer/profile',
+        payload,
+        { bypassMockGuard: true },
+      );
+      if (!res.success || !res.data) {
+        return {
+          success: false,
+          statusCode: res.statusCode,
+          error: res.error,
+          errors: res.errors,
+          source: 'API',
+        };
+      }
+      const normalized: BuyerProfileDto = {
+        ...res.data,
+        preferredPropertyType: fromBackendCategory(res.data.preferredPropertyType),
+      };
+      useAuthStore.getState().updateCurrentUser({
+        name: normalized.fullName,
+        phone: normalized.phone,
+        city: normalized.city,
+      });
+      usePreferenceStore.getState().setBuyerProfilePreferences({
+        address: normalized.address,
+        preferredPropertyType: normalized.preferredPropertyType,
+        preferredLocation: normalized.preferredLocation,
+        budgetMin: normalized.budgetMin,
+        budgetMax: normalized.budgetMax,
+        preferredBedrooms: normalized.preferredBedrooms,
+        preferredFurnishing: normalized.preferredFurnishing,
+      });
+      return { success: true, data: normalized, message: res.message, source: 'API' };
     }
 
     useAuthStore.getState().updateCurrentUser({

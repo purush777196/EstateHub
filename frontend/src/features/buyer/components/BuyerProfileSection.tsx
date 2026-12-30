@@ -103,7 +103,6 @@ export const BuyerProfileSection: React.FC = () => {
         }
       />
 
-      {/* Profile Overview Card */}
       <Card className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Avatar src={currentUser?.avatar} name={profile.fullName} size="lg" />

@@ -34,6 +34,18 @@ export interface RequestOptions extends RequestInit {
   bypassMockGuard?: boolean;
 }
 
+function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return (
+      window.sessionStorage.getItem('estatehub-auth-token') ||
+      window.localStorage.getItem('estatehub-auth-token')
+    );
+  } catch {
+    return null;
+  }
+}
+
 export class ApiClient {
   private baseUrl: string;
   private defaultTimeoutMs: number;
@@ -55,6 +67,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
     const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+    const token = getAuthToken();
 
     try {
       const normalizedPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
@@ -63,6 +76,7 @@ export class ApiClient {
         signal: options?.signal ?? controller.signal,
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...options?.headers,
         },
       });
