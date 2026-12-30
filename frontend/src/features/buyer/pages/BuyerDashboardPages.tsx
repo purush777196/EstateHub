@@ -10,14 +10,14 @@ import {
   MessageSquare,
   Search,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
-import { ActivityFeed, ChartCard, DataTable, QuickActions, StatCard } from '@/components/dashboard';
+import { ActivityFeed, ChartCard, QuickActions, StatCard } from '@/components/dashboard';
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
-import { Badge, Button, Card, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Input, ProgressBar, StatusBadge } from '@/components/ui';
 import { BuyerEnquiries } from '@/features/buyer/components/BuyerEnquiries';
 import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
+import { BuyerOffers } from '@/features/buyer/components/BuyerOffers';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
 import { BuyerVisits } from '@/features/buyer/components/BuyerVisits';
@@ -151,100 +151,7 @@ export const BuyerEnquiriesPage: React.FC = () => <BuyerEnquiries />;
 
 export const BuyerVisitsPage: React.FC = () => <BuyerVisits />;
 
-export const BuyerOffersPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, offers, submitOffer, updateOfferStatus } = usePropertyStore();
-  const buyProps = properties.filter((p) => p.intent !== 'RENT');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [propId, setPropId] = useState(buyProps[0]?.id ?? '');
-  const [amount, setAmount] = useState('7800000');
-  const [notes, setNotes] = useState('');
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Offers & Negotiations"
-        subtitle="Submit simulated purchase offers and track counteroffer timelines."
-        actions={
-          <Button variant="secondary" onClick={() => setModalOpen(true)}>
-            <Handshake className="h-4 w-4" /> Submit Demo Offer
-          </Button>
-        }
-      />
-
-      <DataTable
-        data={offers as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'propertyTitle', header: 'Property', sortable: true },
-          { key: 'askingPrice', header: 'Asking', render: (r) => formatINR(Number(r.askingPrice)) },
-          { key: 'offerAmount', header: 'Your Offer', render: (r) => formatINR(Number(r.offerAmount)) },
-          {
-            key: 'counterAmount',
-            header: 'Counteroffer',
-            render: (r) => (r.counterAmount ? formatINR(Number(r.counterAmount)) : '—'),
-          },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'actions',
-            header: 'Actions',
-            render: (r) =>
-              r.status === 'COUNTERED' ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    const res = updateOfferStatus(String(r.id), 'ACCEPTED', currentUser?.name ?? 'Buyer');
-                    if (res.ok) toast.success(res.message);
-                    else toast.error(res.message);
-                  }}
-                >
-                  Accept Counter
-                </Button>
-              ) : (
-                <span className="text-xs text-slate-400">Tracked</span>
-              ),
-          },
-        ]}
-      />
-
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Submit Demo Purchase Offer">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const res = submitOffer({
-              propertyId: propId,
-              buyerId: currentUser?.id ?? 'buyer-001',
-              buyerName: currentUser?.name ?? 'Demo Buyer',
-              offerAmount: Number(amount),
-              financingType: 'HOME_LOAN',
-              notes: notes || 'Standard 30-day closing timeline.',
-            });
-            if (res.ok) {
-              toast.success(res.message);
-              setModalOpen(false);
-            } else {
-              toast.error(res.message);
-            }
-          }}
-          className="space-y-3"
-        >
-          <Select value={propId} onChange={(e) => setPropId(e.target.value)}>
-            {buyProps.slice(0, 15).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title} ({formatINR(p.price)})
-              </option>
-            ))}
-          </Select>
-          <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Offer Amount (INR)" />
-          <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Offer terms & conditions..." />
-          <Button type="submit" variant="secondary" className="w-full">
-            Submit Offer
-          </Button>
-        </form>
-      </Modal>
-    </div>
-  );
-};
+export const BuyerOffersPage: React.FC = () => <BuyerOffers />;
 
 export const BuyerPurchasesPage: React.FC = () => {
   const offers = usePropertyStore((s) => s.offers).filter((o) => o.status === 'ACCEPTED');

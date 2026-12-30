@@ -19,20 +19,19 @@ import { Breadcrumbs, SafeImage } from '@/components/common';
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
 import { PropertyMap } from '@/components/property/PropertyMap';
-import { Badge, Button, Card, ErrorState, Input, Modal } from '@/components/ui';
+import { Badge, Button, Card, ErrorState, Modal } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
 import { PropertyEnquiryForm } from '@/features/buyer/components/PropertyEnquiryForm';
+import { PurchaseOfferForm } from '@/features/buyer/components/PurchaseOfferForm';
 import { ScheduleVisitForm } from '@/features/buyer/components/ScheduleVisitForm';
 import { viewHistoryService } from '@/features/buyer/services/viewHistory.service';
-import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import { formatArea, formatINR } from '@/utils';
 
 export const PropertyDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { properties, submitOffer } = usePropertyStore();
-  const currentUser = useAuthStore((s) => s.currentUser);
+  const { properties } = usePropertyStore();
   const {
     savedPropertyIds,
     comparePropertyIds,
@@ -46,7 +45,6 @@ export const PropertyDetailsPage: React.FC = () => {
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
-  const [offerAmount, setOfferAmount] = useState(property ? Math.round(property.price * 0.95) : 0);
 
   const propertyId = property?.id;
   const propertyPrice = property?.price;
@@ -54,7 +52,6 @@ export const PropertyDetailsPage: React.FC = () => {
   useEffect(() => {
     if (propertyId && propertyPrice !== undefined) {
       void viewHistoryService.recordView(propertyId);
-      setOfferAmount(Math.round(propertyPrice * 0.95));
       setActiveImage(0);
     }
   }, [propertyId, propertyPrice]);
@@ -75,24 +72,6 @@ export const PropertyDetailsPage: React.FC = () => {
   const recentlyViewed = properties
     .filter((p) => p.id !== property.id && recentlyViewedIds.includes(p.id))
     .slice(0, 3);
-
-  const handleOffer = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = submitOffer({
-      propertyId: property.id,
-      buyerId: currentUser?.id ?? 'buyer-001',
-      buyerName: currentUser?.name ?? 'Demo Buyer',
-      offerAmount,
-      financingType: 'HOME_LOAN',
-      notes: 'Submitted from Property Details page.',
-    });
-    if (res.ok) {
-      toast.success(res.message);
-      setOfferModalOpen(false);
-    } else {
-      toast.error(res.message);
-    }
-  };
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
@@ -161,7 +140,7 @@ export const PropertyDetailsPage: React.FC = () => {
             </Button>
             {property.intent !== 'RENT' && (
               <Button size="sm" variant="primary" onClick={() => setOfferModalOpen(true)}>
-                Submit Demo Offer
+                Make Offer
               </Button>
             )}
           </div>
@@ -369,25 +348,13 @@ export const PropertyDetailsPage: React.FC = () => {
       <Modal
         open={offerModalOpen}
         onClose={() => setOfferModalOpen(false)}
-        title="Submit Simulated Purchase Offer"
+        title="Make Purchase Offer"
       >
-        <form onSubmit={handleOffer} className="space-y-4">
-          <p className="text-xs text-slate-500">
-            Asking Price: <strong>{formatINR(property.price)}</strong>
-          </p>
-          <label className="block text-xs font-semibold">
-            Your Offer Amount (INR)
-            <Input
-              type="number"
-              value={offerAmount}
-              onChange={(e) => setOfferAmount(Number(e.target.value))}
-              className="mt-1"
-            />
-          </label>
-          <Button type="submit" variant="secondary" className="w-full">
-            Confirm Demo Offer
-          </Button>
-        </form>
+        <PurchaseOfferForm
+          propertyId={property.id}
+          askingPrice={property.price}
+          onSubmitted={() => setOfferModalOpen(false)}
+        />
       </Modal>
     </div>
   );
