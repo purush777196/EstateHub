@@ -61,16 +61,6 @@ export const enquiryFormSchema = z.object({
 
 export type CreateEnquiryInput = z.infer<typeof enquiryFormSchema>;
 
-interface EnquiryMockMetadata {
-  subject: string;
-  recipientRole: 'AGENT' | 'SELLER';
-  recipientName: string;
-  recipientId: string;
-  responses: EnquiryResponseItem[];
-}
-
-const mockMetadataMap = new Map<string, EnquiryMockMetadata>();
-
 export function normalizeEnquiryStatus(status: string): BuyerEnquiryStatus {
   const upper = status.toUpperCase();
   if (upper === 'CLOSED') return 'CLOSED';
@@ -78,29 +68,11 @@ export function normalizeEnquiryStatus(status: string): BuyerEnquiryStatus {
   return 'PENDING';
 }
 
-function mapStoreEnquiryToRecord(item: PropertyEnquiry): BuyerEnquiryRecord {
-  const meta = mockMetadataMap.get(item.id);
-  const prop = usePropertyStore.getState().properties.find((p) => p.id === item.propertyId);
-  const normalizedStatus = normalizeEnquiryStatus(item.status);
-
-  const defaultRecipientRole: 'AGENT' | 'SELLER' = prop?.agentId ? 'AGENT' : 'SELLER';
-  const defaultRecipientName = prop?.agentName ?? item.recipientName;
-  const defaultRecipientId = prop?.agentId ?? item.recipientId;
-
-  const responses: EnquiryResponseItem[] = meta?.responses
-    ? meta.responses
-    : item.response
-    ? [
-        {
-          id: `reply-${item.id}`,
-          senderId: defaultRecipientId,
-          senderName: defaultRecipientName,
-          senderRole: defaultRecipientRole,
-          message: item.response,
-          createdAt: item.updatedAt,
-        },
-      ]
-    : [];
+export function mapStoreEnquiryToRecord(item: PropertyEnquiry): BuyerEnquiryRecord {
+  const prop = usePropertyStore.getState().properties.find(p => p.id === item.propertyId);
+  const recipientRole = prop?.agentId === item.recipientId ? 'AGENT' : 'SELLER';
+  const replies = item.responses ?? (item.response
+    ? [{ id: 'reply-' + item.id, message: item.response, createdAt: item.updatedAt }] : []);
 
   return {
     id: item.id,
@@ -111,13 +83,15 @@ function mapStoreEnquiryToRecord(item: PropertyEnquiry): BuyerEnquiryRecord {
     buyerId: item.buyerId,
     buyerName: item.buyerName,
     buyerEmail: item.buyerEmail,
-    recipientId: meta?.recipientId ?? defaultRecipientId,
-    recipientName: meta?.recipientName ?? defaultRecipientName,
-    recipientRole: meta?.recipientRole ?? defaultRecipientRole,
-    subject: meta?.subject ?? `Enquiry about ${item.propertyTitle}`,
+    recipientId: item.recipientId,
+    recipientName: item.recipientName,
+    recipientRole,
+    subject: item.subject ?? 'Enquiry about ' + item.propertyTitle,
     message: item.message,
-    status: normalizedStatus,
-    responses,
+    status: normalizeEnquiryStatus(item.status),
+    responses: replies.map(reply => ({
+      ...reply, senderId: item.recipientId, senderName: item.recipientName, senderRole: recipientRole,
+    })),
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   };
@@ -168,6 +142,7 @@ export const enquiriesService = {
       buyerId: user?.id ?? 'buyer-001',
       buyerName: user?.name ?? 'Demo Buyer',
       buyerEmail: user?.email ?? 'buyer@estatehub.demo',
+      subject: parsed.data.subject,
       message: parsed.data.message,
     });
 
@@ -181,16 +156,6 @@ export const enquiriesService = {
 
     const recipientRole: 'AGENT' | 'SELLER' = property.agentId ? 'AGENT' : 'SELLER';
     const recipientName = property.agentName ?? property.ownerName;
-    const recipientId = property.agentId ?? property.ownerId;
-
-    mockMetadataMap.set(res.data.id, {
-      subject: parsed.data.subject,
-      recipientRole,
-      recipientName,
-      recipientId,
-      responses: [],
-    });
-
     return {
       success: true,
       statusCode: 201,

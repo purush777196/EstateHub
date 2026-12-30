@@ -13,7 +13,7 @@ export interface ListEnquiriesQuery {
   status?: 'ALL' | EnquiryStatus;
 }
 
-const ENQUIRY_INCLUDE = {
+export const ENQUIRY_INCLUDE = {
   property: {
     select: {
       id: true,
@@ -21,7 +21,7 @@ const ENQUIRY_INCLUDE = {
       price: true,
       listingType: true,
       location: { select: { city: true, locality: true } },
-      images: { select: { url: true }, take: 1 },
+      images: { select: { url: true }, orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1 },
     },
   },
   buyer: {
@@ -58,7 +58,7 @@ type EnquiryWithRelations = Prisma.PropertyEnquiryGetPayload<{
   include: typeof ENQUIRY_INCLUDE;
 }>;
 
-function mapEnquiryDto(record: EnquiryWithRelations) {
+export function mapEnquiryDto(record: EnquiryWithRelations) {
   return {
     id: record.id,
     propertyId: record.propertyId,
