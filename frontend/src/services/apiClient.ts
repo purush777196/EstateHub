@@ -11,10 +11,18 @@ export interface ApiErrorDetail {
   message: string;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message?: string;
   data?: T;
+  pagination?: PaginationMeta;
   errors?: ApiErrorDetail[];
   error?: string;
   statusCode?: number;
@@ -65,6 +73,7 @@ export class ApiClient {
             success?: boolean;
             message?: string;
             data?: T;
+            pagination?: PaginationMeta;
             errors?: ApiErrorDetail[];
           })
         : null;
@@ -88,6 +97,7 @@ export class ApiClient {
         statusCode: response.status,
         message: parsedBody?.message,
         data: payload,
+        pagination: parsedBody?.pagination,
         source: 'API',
       };
     } catch (err) {

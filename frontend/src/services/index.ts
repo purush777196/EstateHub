@@ -64,6 +64,105 @@ const CITY_BASE_PSF: Record<string, number> = {
   Guntur: 4500,
 };
 
+export interface PropertySearchParams {
+  q?: string;
+  page?: number;
+  limit?: number;
+}
+
+interface BackendPropertyRecord {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  listingType: 'SALE' | 'RENT';
+  category: string;
+  status: string;
+  price: number | string;
+  negotiable?: boolean;
+  builtUpArea: number | string;
+  carpetArea?: number | string | null;
+  areaUnit?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  balconies?: number;
+  floorNumber?: number | null;
+  totalFloors?: number | null;
+  parkingSpaces?: number;
+  furnishing?: string | null;
+  constructionStatus?: string | null;
+  propertyAgeYears?: number | null;
+  facing?: string | null;
+  reraNumber?: string | null;
+  addressLine?: string;
+  isFeatured?: boolean;
+  isVerified?: boolean;
+  viewsCount?: number;
+  ownerId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  location?: {
+    city?: string;
+    locality?: string;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
+  };
+  images?: { url: string }[];
+}
+
+function mapBackendCategory(cat: string): PropertyCategory {
+  if (cat === 'OFFICE' || cat === 'COMMERCIAL') return 'OFFICE_SPACE';
+  return cat as PropertyCategory;
+}
+
+function mapBackendPropertyToUi(item: BackendPropertyRecord): Property {
+  const images = item.images?.map((img) => img.url).filter(Boolean) ?? [];
+  return {
+    id: item.id,
+    title: item.title,
+    slug: item.slug,
+    description: item.description,
+    intent: item.listingType === 'RENT' ? 'RENT' : 'BUY',
+    category: mapBackendCategory(item.category),
+    price: Number(item.price),
+    negotiable: item.negotiable ?? true,
+    priceHistory: [],
+    city: item.location?.city ?? '',
+    locality: item.location?.locality ?? '',
+    address: item.addressLine ?? '',
+    lat: Number(item.location?.latitude ?? 16.5062),
+    lng: Number(item.location?.longitude ?? 80.648),
+    builtUpArea: Number(item.builtUpArea),
+    carpetArea: Number(item.carpetArea ?? item.builtUpArea),
+    areaUnit: (item.areaUnit as Property['areaUnit']) || 'SQ_FT',
+    bedrooms: item.bedrooms ?? 0,
+    bathrooms: item.bathrooms ?? 1,
+    balconies: item.balconies ?? 0,
+    floorNumber: item.floorNumber ?? 0,
+    totalFloors: item.totalFloors ?? 1,
+    parkingSpaces: item.parkingSpaces ?? 0,
+    furnishing: (item.furnishing as Property['furnishing']) || 'SEMI_FURNISHED',
+    constructionStatus: (item.constructionStatus as Property['constructionStatus']) || 'READY_TO_MOVE',
+    propertyAgeYears: item.propertyAgeYears ?? 0,
+    facing: (item.facing as Property['facing']) || 'East',
+    amenities: [],
+    nearbyAmenities: [],
+    images: images.length > 0 ? images : ['/images/property-fallback.svg'],
+    floorPlanUrl: '/images/floorplan-fallback.svg',
+    ownerId: item.ownerId ?? 'owner',
+    ownerName: 'Verified Seller',
+    reraNumber: item.reraNumber ?? undefined,
+    verificationStatus: item.isVerified ? 'VERIFIED' : 'PENDING',
+    listingStatus: (item.status as Property['listingStatus']) || 'PUBLISHED',
+    isFeatured: item.isFeatured ?? false,
+    isLuxury: Number(item.price) >= 15000000,
+    isTrending: false,
+    viewsCount: item.viewsCount ?? 0,
+    createdAt: item.createdAt ?? '',
+    updatedAt: item.updatedAt ?? '',
+  };
+}
+
 export const propertyService = {
   async listPublished(): Promise<ApiResponse<Property[]>> {
     if (!ENV_CONFIG.useMockApi) {
@@ -73,6 +172,72 @@ export const propertyService = {
       .getState()
       .properties.filter((p) => p.listingStatus === 'PUBLISHED');
     return { success: true, data: items, source: 'MOCK' };
+  },
+
+  async searchSaleProperties(
+    params: PropertySearchParams = {},
+    useMock = ENV_CONFIG.useMockApi,
+  ): Promise<ApiResponse<Property[]>> {
+    const q = (params.q ?? '').trim();
+    const page = Math.max(1, Math.floor(params.page ?? 1));
+    const limit = Math.min(50, Math.max(1, Math.floor(params.limit ?? 10)));
+
+    if (!useMock) {
+      const qs = new URLSearchParams({
+        q,
+        page: String(page),
+        limit: String(limit),
+      });
+      const res = await backendApiClient.get<BackendPropertyRecord[]>(
+        `/properties/search?${qs.toString()}`,
+        { bypassMockGuard: true },
+      );
+      if (!res.success || !res.data) {
+        return {
+          success: false,
+          statusCode: res.statusCode,
+          error: res.error,
+          errors: res.errors,
+          source: 'API',
+        };
+      }
+      return {
+        success: true,
+        data: res.data.map(mapBackendPropertyToUi),
+        pagination: res.pagination ?? {
+          page,
+          limit,
+          total: res.data.length,
+          totalPages: res.data.length === 0 ? 0 : 1,
+        },
+        source: 'API',
+      };
+    }
+
+    const qLower = q.toLowerCase();
+    const allMatching = usePropertyStore
+      .getState()
+      .properties.filter((p) => {
+        if (p.listingStatus !== 'PUBLISHED' || p.intent !== 'BUY') return false;
+        if (!qLower) return true;
+        return (
+          p.title.toLowerCase().includes(qLower) ||
+          p.city.toLowerCase().includes(qLower) ||
+          p.locality.toLowerCase().includes(qLower)
+        );
+      });
+
+    const total = allMatching.length;
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+    const start = (page - 1) * limit;
+    const items = allMatching.slice(start, start + limit);
+
+    return {
+      success: true,
+      data: items,
+      pagination: { page, limit, total, totalPages },
+      source: 'MOCK',
+    };
   },
 };
 
