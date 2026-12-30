@@ -3,6 +3,7 @@ import { prisma } from '../../config/database.js';
 import type { PropertyInput } from './propertyValidation.js';
 
 export const include = {
+  images: { orderBy: { sortOrder: 'asc' } },
   location: true,
   amenities: { select: { amenity: { select: { name: true } } } },
 } as const;

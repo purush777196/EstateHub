@@ -5,10 +5,11 @@ import {
   Handshake,
   IndianRupee,
   Send,
-  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { PageHeader, SafeImage } from '@/components/common';
+import { Link, useSearchParams } from 'react-router-dom';
+import PropertyImageUploader from './PropertyImageUploader';
+import { PageHeader } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
@@ -120,6 +121,8 @@ function SellerListings() {
               return (
                 <div className="flex flex-wrap gap-1.5">
                   {editor}
+                  {!archived && <Link className="self-center px-2 text-sm font-medium underline"
+                    to={'/seller/media-pricing?property=' + encodeURIComponent(id)}>Images</Link>}
                   {status === 'DRAFT' && <>
                     <Button size="sm" variant="secondary" onClick={() => advance('PENDING_APPROVAL')}>Submit</Button>
                     <Button size="sm" variant="danger" onClick={() => ask('delete')}>Delete Draft</Button>
@@ -142,15 +145,45 @@ function SellerListings() {
 }
 
 export const SellerMediaPricingPage: React.FC = () => {
-  const { properties, updateProperty } = usePropertyStore();
-  const [selectedId, setSelectedId] = useState(properties[0]?.id ?? '');
+  const ownerId = useAuthStore(state => state.currentUser?.id);
+  const [params] = useSearchParams();
+  const initial = params.get('property') ?? '';
+  return ENV_CONFIG.useMockApi
+    ? <DemoMedia key={ownerId + initial} ownerId={ownerId} initial={initial} />
+    : <SellerMedia key={ownerId + initial} initial={initial} />;
+};
+
+function SellerMedia({ initial }: { initial: string }) {
+  const { remote, replace, loading, failed, retry } = useSellerListings();
+  const [selected, select] = useState(initial);
+  const items = remote.filter(item => item.status !== 'ARCHIVED');
+  const item = items.find(row => row.id === selected) ?? items[0];
+  if (loading) return <p role="status">Loading properties…</p>;
+  if (failed) return <Button onClick={retry}>Retry loading properties</Button>;
+  if (!item) return <Link to="/seller/listings">Add a property to manage its images</Link>;
+  return <div className="space-y-6">
+    <PageHeader title="Property Media & Pricing Management" subtitle="Manage your gallery and primary cover image." />
+    <Card className="space-y-4">
+      <Select aria-label="Property" value={item.id} onChange={e => select(e.target.value)}>
+        {items.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
+      </Select>
+      <EditProperty key={item.id} id={item.id} status={item.status} remote={item} replace={replace} />
+      <PropertyImageUploader key={'gallery-' + item.id} id={item.id} initial={item.images}
+        onSaved={images => replace({ ...item, images })} />
+    </Card>
+  </div>;
+}
+
+function DemoMedia({ ownerId, initial }: { ownerId?: string; initial: string }) {
+  const { properties: all, updateProperty } = usePropertyStore();
+  const properties = all.filter(p => p.ownerId === ownerId && p.listingStatus !== 'ARCHIVED');
+  const [selectedId, setSelectedId] = useState(initial);
   const prop = properties.find((p) => p.id === selectedId) ?? properties[0];
   const [newPrice, setNewPrice] = useState(String(prop?.price ?? 0));
   const [discountPct, setDiscountPct] = useState('5');
-  const [newImageUrl, setNewImageUrl] = useState('');
   const [tourUrl, setTourUrl] = useState(prop?.virtualTourUrl ?? '');
 
-  if (!prop) return null;
+  if (!prop) return <Link to="/seller/listings">Add a property to manage its images</Link>;
 
   return (
     <div className="space-y-6">
@@ -167,52 +200,14 @@ export const SellerMediaPricingPage: React.FC = () => {
             }
           }}
         >
-          {properties.slice(0, 15).map((p) => (
+          {properties.map((p) => (
             <option key={p.id} value={p.id}>{p.title}</option>
           ))}
         </Select>
 
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">
-            <h3 className="text-sm font-bold">Gallery Cover Selection &amp; Floor Plan</h3>
-            <div className="grid grid-cols-3 gap-2">
-              {prop.images.map((img, i) => (
-                <div key={img + i} className="space-y-1">
-                  <SafeImage src={img} alt="Media" className="h-24 w-full rounded-xl object-cover" />
-                  <Button
-                    size="sm"
-                    variant={i === 0 ? 'secondary' : 'outline'}
-                    className="w-full px-1 py-1 text-[10px]"
-                    onClick={() => {
-                      const reordered = [img, ...prop.images.filter((_, idx) => idx !== i)];
-                      updateProperty(prop.id, { images: reordered });
-                      toast.success('Updated cover image.');
-                    }}
-                  >
-                    <Star className="h-3 w-3" /> {i === 0 ? 'Cover' : 'Set Cover'}
-                  </Button>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Add image URL..."
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (!newImageUrl.trim()) return;
-                  updateProperty(prop.id, { images: [...prop.images, newImageUrl.trim()] });
-                  setNewImageUrl('');
-                  toast.success('Image added to listing gallery.');
-                }}
-              >
-                Add
-              </Button>
-            </div>
+            <PropertyImageUploader key={prop.id} id={prop.id} />
             <img src={prop.floorPlanUrl} alt="Floor plan" className="h-44 w-full rounded-xl border object-contain" />
           </div>
 
@@ -276,7 +271,7 @@ export const SellerMediaPricingPage: React.FC = () => {
       </Card>
     </div>
   );
-};
+}
 
 export const SellerEnquiriesPage: React.FC = () => {
   const { enquiries, respondToEnquiry } = usePropertyStore();

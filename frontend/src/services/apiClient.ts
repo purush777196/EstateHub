@@ -34,7 +34,7 @@ export interface RequestOptions extends RequestInit {
   bypassMockGuard?: boolean;
 }
 
-function getAuthToken(): string | null {
+export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
     return (
