@@ -1,4 +1,8 @@
 import { aiApiClient, backendApiClient, ENV_CONFIG, type ApiResponse } from '@/services/apiClient';
+import {
+  buildPropertySearchQueryParams,
+  matchesBuyerPropertyFilters,
+} from '@/features/buyer/utils/propertyFilterUtils';
 import { usePropertyStore } from '@/store/propertyStore';
 import { useAuthStore } from '@/store/authStore';
 import type { Property, PropertyCategory } from '@/types';
@@ -68,6 +72,13 @@ export interface PropertySearchParams {
   q?: string;
   page?: number;
   limit?: number;
+  location?: string;
+  propertyType?: PropertyCategory | 'ALL';
+  minPrice?: number | string;
+  maxPrice?: number | string;
+  minArea?: number | string;
+  maxArea?: number | string;
+  amenities?: string[];
 }
 
 interface BackendPropertyRecord {
@@ -108,6 +119,7 @@ interface BackendPropertyRecord {
     longitude?: number | string | null;
   };
   images?: { url: string }[];
+  amenities?: { amenity?: { name?: string } }[];
 }
 
 function mapBackendCategory(cat: string): PropertyCategory {
@@ -145,7 +157,10 @@ function mapBackendPropertyToUi(item: BackendPropertyRecord): Property {
     constructionStatus: (item.constructionStatus as Property['constructionStatus']) || 'READY_TO_MOVE',
     propertyAgeYears: item.propertyAgeYears ?? 0,
     facing: (item.facing as Property['facing']) || 'East',
-    amenities: [],
+    amenities:
+      item.amenities
+        ?.map((entry) => entry.amenity?.name)
+        .filter((name): name is string => Boolean(name)) ?? [],
     nearbyAmenities: [],
     images: images.length > 0 ? images : ['/images/property-fallback.svg'],
     floorPlanUrl: '/images/floorplan-fallback.svg',
@@ -183,10 +198,11 @@ export const propertyService = {
     const limit = Math.min(50, Math.max(1, Math.floor(params.limit ?? 10)));
 
     if (!useMock) {
-      const qs = new URLSearchParams({
+      const qs = buildPropertySearchQueryParams({
+        ...params,
         q,
-        page: String(page),
-        limit: String(limit),
+        page,
+        limit,
       });
       const res = await backendApiClient.get<BackendPropertyRecord[]>(
         `/properties/search?${qs.toString()}`,
@@ -219,12 +235,15 @@ export const propertyService = {
       .getState()
       .properties.filter((p) => {
         if (p.listingStatus !== 'PUBLISHED' || p.intent !== 'BUY') return false;
-        if (!qLower) return true;
-        return (
-          p.title.toLowerCase().includes(qLower) ||
-          p.city.toLowerCase().includes(qLower) ||
-          p.locality.toLowerCase().includes(qLower)
-        );
+        if (
+          qLower &&
+          !p.title.toLowerCase().includes(qLower) &&
+          !p.city.toLowerCase().includes(qLower) &&
+          !p.locality.toLowerCase().includes(qLower)
+        ) {
+          return false;
+        }
+        return matchesBuyerPropertyFilters(p, params);
       });
 
     const total = allMatching.length;

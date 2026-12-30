@@ -8,6 +8,11 @@ import type { RequestWithMeta } from '../../types/index.js';
 import { ApiError } from '../../utils/apiError.js';
 import { sendPaginated, sendSuccess } from '../../utils/apiResponse.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import {
+  buildPropertySearchWhere,
+  propertyFilterSchema,
+  type PropertyFilterQuery,
+} from './propertyFilterSchema.js';
 
 const propertiesRouter = Router();
 
@@ -29,46 +34,26 @@ const statusSchema = z.object({
   status: z.nativeEnum(PropertyStatus),
 });
 
-const searchQuerySchema = z.object({
-  q: z.string().trim().max(150).optional().default(''),
-  page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1, 'Limit must be at least 1')
-    .max(50, 'Page size cannot exceed 50')
-    .default(10),
-});
-
 propertiesRouter.get(
   '/search',
-  validate({ query: searchQuerySchema }),
+  validate({ query: propertyFilterSchema }),
   async (req, res, next) => {
     try {
-      const { q, page, limit } = req.query as unknown as z.infer<typeof searchQuerySchema>;
+      const query = req.query as unknown as PropertyFilterQuery;
+      const { page, limit } = query;
       const skip = (page - 1) * limit;
-
-      const where = {
-        archivedAt: null,
-        status: PropertyStatus.PUBLISHED,
-        listingType: PropertyListingType.SALE,
-        ...(q
-          ? {
-              OR: [
-                { title: { contains: q, mode: 'insensitive' as const } },
-                { location: { is: { city: { contains: q, mode: 'insensitive' as const } } } },
-                { location: { is: { locality: { contains: q, mode: 'insensitive' as const } } } },
-              ],
-            }
-          : {}),
-      };
+      const where = buildPropertySearchWhere(query);
 
       const [items, total] = await Promise.all([
         prisma.property.findMany({
           where,
           skip,
           take: limit,
-          include: { location: true, images: true },
+          include: {
+            location: true,
+            images: true,
+            amenities: { include: { amenity: true } },
+          },
           orderBy: { createdAt: 'desc' },
         }),
         prisma.property.count({ where }),
