@@ -1,7 +1,35 @@
-import { aiApiClient, ENV_CONFIG, springApiClient, type ApiResponse } from '@/services/apiClient';
+import { aiApiClient, backendApiClient, ENV_CONFIG, type ApiResponse } from '@/services/apiClient';
 import { usePropertyStore } from '@/store/propertyStore';
 import { useAuthStore } from '@/store/authStore';
 import type { Property, PropertyCategory } from '@/types';
+
+export interface BackendHealthData {
+  status: string;
+  service: string;
+  timestamp: string;
+}
+
+export interface BackendReadinessData {
+  status: string;
+  database: string;
+  timestamp: string;
+}
+
+export const healthService = {
+  async checkHealth(): Promise<ApiResponse<BackendHealthData>> {
+    return backendApiClient.get<BackendHealthData>('/health', {
+      bypassMockGuard: true,
+      timeoutMs: 3000,
+    });
+  },
+
+  async checkReadiness(): Promise<ApiResponse<BackendReadinessData>> {
+    return backendApiClient.get<BackendReadinessData>('/ready', {
+      bypassMockGuard: true,
+      timeoutMs: 3000,
+    });
+  },
+};
 
 export interface ValuationInput {
   city: string;
@@ -39,7 +67,7 @@ const CITY_BASE_PSF: Record<string, number> = {
 export const propertyService = {
   async listPublished(): Promise<ApiResponse<Property[]>> {
     if (!ENV_CONFIG.useMockApi) {
-      return springApiClient.request<Property[]>('/properties?status=PUBLISHED');
+      return backendApiClient.get<Property[]>('/properties?status=PUBLISHED');
     }
     const items = usePropertyStore
       .getState()
@@ -51,7 +79,7 @@ export const propertyService = {
 export const userService = {
   async listDemoUsers() {
     if (!ENV_CONFIG.useMockApi) {
-      return springApiClient.request('/users');
+      return backendApiClient.get('/users');
     }
     return { success: true, data: useAuthStore.getState().users, source: 'MOCK' as const };
   },
