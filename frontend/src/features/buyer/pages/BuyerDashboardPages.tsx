@@ -1,9 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Calendar,
-  CheckCircle2,
   Handshake,
   Heart,
   Home,
@@ -12,22 +11,73 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '@/components/common';
 import { ActivityFeed, ChartCard, QuickActions, StatCard } from '@/components/dashboard';
-import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
-import { Badge, Button, Card, Input, ProgressBar, StatusBadge } from '@/components/ui';
-import { BuyerEnquiries } from '@/features/buyer/components/BuyerEnquiries';
-import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
-import { BuyerOffers } from '@/features/buyer/components/BuyerOffers';
-import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
-import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
-import { BuyerVisits } from '@/features/buyer/components/BuyerVisits';
-import { PropertyComparison } from '@/features/buyer/components/PropertyComparison';
+import { Badge, Button, Card, ProgressBar } from '@/components/ui';
 import { RecentlyViewedProperties } from '@/features/buyer/components/RecentlyViewedProperties';
-import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
-import { formatINR } from '@/utils';
+
+const AffordabilityCalculator = lazy(() =>
+  import('@/features/buyer/components/AffordabilityCalculator').then((m) => ({
+    default: m.AffordabilityCalculator,
+  })),
+);
+const BuyerEnquiries = lazy(() =>
+  import('@/features/buyer/components/BuyerEnquiries').then((m) => ({
+    default: m.BuyerEnquiries,
+  })),
+);
+const BuyerFavourites = lazy(() =>
+  import('@/features/buyer/components/BuyerFavourites').then((m) => ({
+    default: m.BuyerFavourites,
+  })),
+);
+const BuyerOffers = lazy(() =>
+  import('@/features/buyer/components/BuyerOffers').then((m) => ({
+    default: m.BuyerOffers,
+  })),
+);
+const BuyerProfileSection = lazy(() =>
+  import('@/features/buyer/components/BuyerProfileSection').then((m) => ({
+    default: m.BuyerProfileSection,
+  })),
+);
+const BuyerPropertySearch = lazy(() =>
+  import('@/features/buyer/components/BuyerPropertySearch').then((m) => ({
+    default: m.BuyerPropertySearch,
+  })),
+);
+const BuyerVisits = lazy(() =>
+  import('@/features/buyer/components/BuyerVisits').then((m) => ({
+    default: m.BuyerVisits,
+  })),
+);
+const EMICalculator = lazy(() =>
+  import('@/features/buyer/components/EMICalculator').then((m) => ({
+    default: m.EMICalculator,
+  })),
+);
+const PropertyComparison = lazy(() =>
+  import('@/features/buyer/components/PropertyComparison').then((m) => ({
+    default: m.PropertyComparison,
+  })),
+);
+const PurchaseHistory = lazy(() =>
+  import('@/features/buyer/components/PurchaseHistory').then((m) => ({
+    default: m.PurchaseHistory,
+  })),
+);
+const PurchaseTracker = lazy(() =>
+  import('@/features/buyer/components/PurchaseTracker').then((m) => ({
+    default: m.PurchaseTracker,
+  })),
+);
+const MarketplacePage = lazy(() =>
+  import('@/pages/public/MarketplacePage').then((m) => ({
+    default: m.MarketplacePage,
+  })),
+);
 
 export const BuyerOverviewPage: React.FC = () => {
   const navigate = useNavigate();
@@ -154,75 +204,30 @@ export const BuyerVisitsPage: React.FC = () => <BuyerVisits />;
 export const BuyerOffersPage: React.FC = () => <BuyerOffers />;
 
 export const BuyerPurchasesPage: React.FC = () => {
-  const offers = usePropertyStore((s) => s.offers).filter((o) => o.status === 'ACCEPTED');
+  const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Purchase Tracking" subtitle="Booking progress, documentation checklist, and payment milestones." />
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="space-y-4">
-          <h3 className="font-bold">Milestone Checklist (Simulated)</h3>
-          {[
-            { label: 'Token Booking Confirmation', done: true },
-            { label: 'Sale Agreement Legal Review', done: true },
-            { label: 'Home Loan Sanction Letter', done: true },
-            { label: 'Final Registration & Possession', done: false },
-          ].map((m) => (
-            <div key={m.label} className="flex items-center justify-between rounded-xl border border-slate-100 p-3 text-xs dark:border-slate-800">
-              <span className="flex items-center gap-2 font-medium">
-                <CheckCircle2 className={`h-4 w-4 ${m.done ? 'text-[#059669]' : 'text-slate-300'}`} />
-                {m.label}
-              </span>
-              <StatusBadge status={m.done ? 'COMPLETED' : 'PENDING'} />
-            </div>
-          ))}
-        </Card>
-        <Card className="space-y-3">
-          <h3 className="font-bold">Accepted Purchase Deals ({offers.length})</h3>
-          {offers.slice(0, 4).map((o) => (
-            <div key={o.id} className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/50">
-              <p className="font-bold">{o.propertyTitle}</p>
-              <p className="text-[#059669]">Agreed Amount: {formatINR(o.offerAmount)}</p>
-            </div>
-          ))}
-        </Card>
-      </div>
+      <PurchaseTracker
+        selectedPurchaseId={selectedPurchaseId}
+        onSelectPurchase={setSelectedPurchaseId}
+      />
+      <PurchaseHistory onSelectPurchase={setSelectedPurchaseId} />
     </div>
   );
 };
 
-export const BuyerFinancialToolsPage: React.FC = () => {
-  const [income, setIncome] = useState(180000);
-  const [obligations, setObligations] = useState(25000);
-  const affordableEmi = Math.max(0, Math.round(income * 0.45 - obligations));
-  const estimatedLoan = useMemo(() => Math.round(affordableEmi * 115), [affordableEmi]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Financial & Affordability Tools" subtitle="Plan home loans, EMIs, and realistic property budgets." />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <EMICalculator />
-        <Card className="space-y-4">
-          <h3 className="font-bold">Affordability &amp; Budget Estimator</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium">
-              Monthly Net Income (INR)
-              <Input type="number" value={income} onChange={(e) => setIncome(Number(e.target.value) || 0)} className="mt-1" />
-            </label>
-            <label className="text-xs font-medium">
-              Existing Monthly EMIs (INR)
-              <Input type="number" value={obligations} onChange={(e) => setObligations(Number(e.target.value) || 0)} className="mt-1" />
-            </label>
-          </div>
-          <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
-            <p className="text-xs text-slate-500">Comfortable Monthly EMI Capacity (45% DTI)</p>
-            <p className="text-lg font-bold text-[#059669]">Rs. {affordableEmi.toLocaleString('en-IN')}/mo</p>
-            <p className="mt-2 text-xs text-slate-500">Estimated Loan Eligibility (20 yrs @ 8.5%)</p>
-            <p className="text-lg font-bold text-slate-900 dark:text-white">{formatINR(estimatedLoan)}</p>
-          </div>
-        </Card>
-      </div>
+export const BuyerFinancialToolsPage: React.FC = () => (
+  <div className="space-y-6">
+    <PageHeader
+      title="Financial & Affordability Tools"
+      subtitle="Estimate EMIs, down payments, total interest, and home loan eligibility."
+    />
+    <div className="grid gap-6 lg:grid-cols-2">
+      <EMICalculator />
+      <AffordabilityCalculator />
     </div>
-  );
-};
+  </div>
+);
 
 export const BuyerSettingsPage: React.FC = () => <BuyerProfileSection />;

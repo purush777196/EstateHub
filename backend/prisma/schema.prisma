@@ -91,6 +91,26 @@ enum OfferStatus {
   WITHDRAWN
 }
 
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum PurchaseStatus {
+  BOOKING_CONFIRMED
+  DOCUMENTATION_REVIEW
+  LOAN_SANCTIONED
+  REGISTRATION_PENDING
+  COMPLETED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -118,6 +138,8 @@ model User {
   buyerOffers     PurchaseOffer[]       @relation("BuyerOffers")
   sellerOffers    PurchaseOffer[]       @relation("SellerOffers")
   offerEvents     OfferTimelineEvent[]
+  buyerPurchases  PropertyPurchase[]    @relation("BuyerPurchases")
+  sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
 
   @@index([role, status])
   @@map("users")
@@ -212,6 +234,7 @@ model Property {
   enquiries    PropertyEnquiry[]
   visits       PropertyVisit[]
   offers       PurchaseOffer[]
+  purchases    PropertyPurchase[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -427,4 +450,45 @@ model OfferTimelineEvent {
 
   @@index([offerId, createdAt])
   @@map("offer_timeline_events")
+}
+
+model PropertyPurchase {
+  id                     String         @id @default(uuid()) @db.Uuid
+  propertyId             String         @map("property_id") @db.Uuid
+  buyerId                String         @map("buyer_id") @db.Uuid
+  sellerId               String         @map("seller_id") @db.Uuid
+  agreedAmount           Decimal        @map("agreed_amount") @db.Decimal(15, 2)
+  bookingStatus          BookingStatus  @default(CONFIRMED) @map("booking_status")
+  purchaseStatus         PurchaseStatus @default(BOOKING_CONFIRMED) @map("purchase_status")
+  progressPercent        Int            @default(25) @map("progress_percent")
+  documentationChecklist Json           @map("documentation_checklist")
+  purchasedAt            DateTime       @default(now()) @map("purchased_at")
+  updatedAt              DateTime       @updatedAt @map("updated_at")
+
+  property   Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buyer      User                @relation("BuyerPurchases", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller     User                @relation("SellerPurchases", fields: [sellerId], references: [id], onDelete: Restrict)
+  milestones PurchaseMilestone[]
+
+  @@index([buyerId, purchaseStatus])
+  @@index([propertyId])
+  @@map("property_purchases")
+}
+
+model PurchaseMilestone {
+  id          String          @id @default(uuid()) @db.Uuid
+  purchaseId  String          @map("purchase_id") @db.Uuid
+  title       String          @db.VarChar(180)
+  description String?         @db.Text
+  amount      Decimal         @db.Decimal(15, 2)
+  dueDate     DateTime        @map("due_date") @db.Date
+  paidAt      DateTime?       @map("paid_at")
+  status      MilestoneStatus @default(PENDING)
+  sortOrder   Int             @default(0) @map("sort_order")
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  purchase PropertyPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseId, sortOrder])
+  @@map("purchase_milestones")
 }
