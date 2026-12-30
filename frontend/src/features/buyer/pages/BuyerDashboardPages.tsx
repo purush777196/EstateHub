@@ -9,7 +9,6 @@ import {
   Home,
   MessageSquare,
   Search,
-  Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
@@ -17,6 +16,7 @@ import { ActivityFeed, ChartCard, DataTable, QuickActions, StatCard } from '@/co
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
 import { Badge, Button, Card, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
+import { BuyerEnquiries } from '@/features/buyer/components/BuyerEnquiries';
 import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
@@ -146,84 +146,7 @@ export const BuyerSavedPage: React.FC = () => <BuyerFavourites />;
 
 export const BuyerComparePage: React.FC = () => <PropertyComparison />;
 
-export const BuyerEnquiriesPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, enquiries, createEnquiry } = usePropertyStore();
-  const [propertyId, setPropertyId] = useState(properties[0]?.id ?? '');
-  const [message, setMessage] = useState('');
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) {
-      toast.error('Please enter an enquiry message.');
-      return;
-    }
-    const res = createEnquiry({
-      propertyId,
-      buyerId: currentUser?.id ?? 'buyer-001',
-      buyerName: currentUser?.name ?? 'Demo Buyer',
-      buyerEmail: currentUser?.email ?? 'buyer@estatehub.demo',
-      message: message.trim(),
-    });
-    if (res.ok) {
-      toast.success(res.message);
-      setMessage('');
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="My Enquiries" subtitle="Create enquiries and track seller or agent responses." />
-      <Card>
-        <form onSubmit={handleCreate} className="grid gap-3 md:grid-cols-3">
-          <Select value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
-            {properties.slice(0, 15).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-          </Select>
-          <Input
-            placeholder="Write your enquiry..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-          <Button type="submit" variant="secondary">
-            <Send className="h-4 w-4" /> Send Enquiry
-          </Button>
-        </form>
-      </Card>
-
-      <DataTable
-        data={enquiries as unknown as Record<string, unknown>[]}
-        exportFilename="buyer-enquiries"
-        columns={[
-          { key: 'propertyTitle', header: 'Property', sortable: true },
-          { key: 'recipientName', header: 'Host / Seller', sortable: true },
-          {
-            key: 'message',
-            header: 'Conversation',
-            render: (row) => (
-              <div className="max-w-xs space-y-1 text-xs">
-                <p className="font-medium text-slate-800 dark:text-slate-200">{String(row.message)}</p>
-                {Boolean(row.response) && (
-                  <p className="rounded-lg bg-emerald-50 p-1.5 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                    Reply: {String(row.response)}
-                  </p>
-                )}
-              </div>
-            ),
-          },
-          {
-            key: 'status',
-            header: 'Status',
-            render: (row) => <StatusBadge status={String(row.status)} />,
-          },
-        ]}
-      />
-    </div>
-  );
-};
+export const BuyerEnquiriesPage: React.FC = () => <BuyerEnquiries />;
 
 export const BuyerVisitsPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);

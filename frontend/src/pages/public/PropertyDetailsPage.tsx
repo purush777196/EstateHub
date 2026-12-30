@@ -11,7 +11,6 @@ import {
   Heart,
   MapPin,
   Maximize2,
-  Send,
   Share2,
   ShieldCheck,
 } from 'lucide-react';
@@ -20,8 +19,9 @@ import { Breadcrumbs, SafeImage } from '@/components/common';
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
 import { PropertyMap } from '@/components/property/PropertyMap';
-import { Badge, Button, Card, ErrorState, Input, Modal, Textarea } from '@/components/ui';
+import { Badge, Button, Card, ErrorState, Input, Modal } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
+import { PropertyEnquiryForm } from '@/features/buyer/components/PropertyEnquiryForm';
 import { viewHistoryService } from '@/features/buyer/services/viewHistory.service';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
@@ -30,7 +30,7 @@ import { formatArea, formatINR } from '@/utils';
 
 export const PropertyDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { properties, createEnquiry, scheduleVisit, submitOffer } = usePropertyStore();
+  const { properties, scheduleVisit, submitOffer } = usePropertyStore();
   const currentUser = useAuthStore((s) => s.currentUser);
   const {
     savedPropertyIds,
@@ -44,7 +44,6 @@ export const PropertyDetailsPage: React.FC = () => {
 
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [enquiryMsg, setEnquiryMsg] = useState('');
   const [visitDate, setVisitDate] = useState('2027-01-18');
   const [visitSlot, setVisitSlot] = useState('11:00 AM');
   const [offerModalOpen, setOfferModalOpen] = useState(false);
@@ -77,25 +76,6 @@ export const PropertyDetailsPage: React.FC = () => {
   const recentlyViewed = properties
     .filter((p) => p.id !== property.id && recentlyViewedIds.includes(p.id))
     .slice(0, 3);
-
-  const handleEnquiry = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!enquiryMsg.trim()) {
-      toast.error('Please enter your enquiry message.');
-      return;
-    }
-    const res = createEnquiry({
-      propertyId: property.id,
-      buyerId: currentUser?.id ?? 'buyer-001',
-      buyerName: currentUser?.name ?? 'Demo Buyer',
-      buyerEmail: currentUser?.email ?? 'buyer@estatehub.demo',
-      message: enquiryMsg,
-    });
-    if (res.ok) {
-      toast.success(res.message);
-      setEnquiryMsg('');
-    }
-  };
 
   const handleVisit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,17 +317,14 @@ export const PropertyDetailsPage: React.FC = () => {
               <p className="font-bold text-slate-900 dark:text-white">Owner: {property.ownerName}</p>
               {property.agentName && <p className="text-[#059669]">Advisor: {property.agentName}</p>}
             </div>
-            <form onSubmit={handleEnquiry} className="space-y-3">
-              <Textarea
-                rows={3}
-                placeholder={`Ask ${property.ownerName} about availability, floor plans or pricing...`}
-                value={enquiryMsg}
-                onChange={(e) => setEnquiryMsg(e.target.value)}
-              />
-              <Button type="submit" variant="secondary" className="w-full">
-                <Send className="h-4 w-4" /> Send Enquiry
-              </Button>
-            </form>
+            <PropertyEnquiryForm
+              propertyId={property.id}
+              recipientLabel={
+                property.agentName
+                  ? `Assigned Agent (${property.agentName})`
+                  : `Seller (${property.ownerName})`
+              }
+            />
           </Card>
 
           <Card className="space-y-4">
