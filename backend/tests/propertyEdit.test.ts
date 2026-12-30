@@ -52,8 +52,10 @@ it('scopes both endpoints to the active owner', async () => {
   await patch({ price: 10000 }).expect(404);
   await history().expect(404);
   for (const [args] of tx.property.findFirst.mock.calls) {
-    expect(args.where).toMatchObject({ id, ownerId: sub, archivedAt: null, owner: { role: 'SELLER', status: 'ACTIVE' } });
+    expect(args.where).toMatchObject({ id, ownerId: sub, owner: { role: 'SELLER', status: 'ACTIVE' } });
   }
+  expect(tx.property.findFirst.mock.calls[0][0].where.archivedAt).toBeNull();
+  expect(tx.property.findFirst.mock.calls[1][0].where.OR).toEqual([{ archivedAt: null }, { status: 'ARCHIVED' }]);
   expect(tx.auditLog.findMany).not.toHaveBeenCalled();
   expect(tx.property.update).not.toHaveBeenCalled();
 });
