@@ -69,6 +69,19 @@ enum EnquiryStatus {
   CLOSED
 }
 
+enum VisitType {
+  IN_PERSON
+  VIRTUAL
+}
+
+enum VisitStatus {
+  REQUESTED
+  CONFIRMED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -91,6 +104,8 @@ model User {
   buyerEnquiries  PropertyEnquiry[]     @relation("BuyerEnquiries")
   agentEnquiries  PropertyEnquiry[]     @relation("RecipientEnquiries")
   enquiryReplies  EnquiryResponse[]
+  buyerVisits     PropertyVisit[]       @relation("BuyerVisits")
+  hostVisits      PropertyVisit[]       @relation("HostVisits")
 
   @@index([role, status])
   @@map("users")
@@ -183,6 +198,7 @@ model Property {
   favouritedBy BuyerFavourite[]
   viewHistory  PropertyViewHistory[]
   enquiries    PropertyEnquiry[]
+  visits       PropertyVisit[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -334,4 +350,27 @@ model EnquiryResponse {
 
   @@index([enquiryId, createdAt])
   @@map("enquiry_responses")
+}
+
+model PropertyVisit {
+  id            String      @id @default(uuid()) @db.Uuid
+  propertyId    String      @map("property_id") @db.Uuid
+  buyerId       String      @map("buyer_id") @db.Uuid
+  hostId        String      @map("host_id") @db.Uuid
+  scheduledDate DateTime    @map("scheduled_date") @db.Date
+  timeSlot      String      @map("time_slot") @db.VarChar(30)
+  visitType     VisitType   @default(IN_PERSON) @map("visit_type")
+  status        VisitStatus @default(REQUESTED)
+  notes         String?     @db.Text
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buyer    User     @relation("BuyerVisits", fields: [buyerId], references: [id], onDelete: Cascade)
+  host     User     @relation("HostVisits", fields: [hostId], references: [id], onDelete: Restrict)
+
+  @@index([buyerId, status])
+  @@index([propertyId, scheduledDate, timeSlot])
+  @@index([hostId])
+  @@map("property_visits")
 }

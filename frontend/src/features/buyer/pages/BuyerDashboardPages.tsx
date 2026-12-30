@@ -20,6 +20,7 @@ import { BuyerEnquiries } from '@/features/buyer/components/BuyerEnquiries';
 import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
+import { BuyerVisits } from '@/features/buyer/components/BuyerVisits';
 import { PropertyComparison } from '@/features/buyer/components/PropertyComparison';
 import { RecentlyViewedProperties } from '@/features/buyer/components/RecentlyViewedProperties';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
@@ -148,97 +149,7 @@ export const BuyerComparePage: React.FC = () => <PropertyComparison />;
 
 export const BuyerEnquiriesPage: React.FC = () => <BuyerEnquiries />;
 
-export const BuyerVisitsPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, visits, scheduleVisit, transitionVisitStatus } = usePropertyStore();
-  const [propertyId, setPropertyId] = useState(properties[0]?.id ?? '');
-  const [date, setDate] = useState('2027-01-22');
-  const [slot, setSlot] = useState('11:00 AM');
-  const [visitType, setVisitType] = useState<'IN_PERSON' | 'VIRTUAL'>('IN_PERSON');
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Property Visits & Calendar" subtitle="Schedule, reschedule, or cancel property tours." />
-      <Card>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const res = scheduleVisit({
-              propertyId,
-              buyerId: currentUser?.id ?? 'buyer-001',
-              buyerName: currentUser?.name ?? 'Demo Buyer',
-              scheduledDate: date,
-              timeSlot: slot,
-              visitType,
-            });
-            if (res.ok) toast.success(res.message);
-          }}
-          className="grid gap-3 md:grid-cols-5"
-        >
-          <Select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className="md:col-span-2">
-            {properties.slice(0, 15).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-          </Select>
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <Select value={slot} onChange={(e) => setSlot(e.target.value)}>
-            <option value="10:30 AM">10:30 AM</option>
-            <option value="11:00 AM">11:00 AM</option>
-            <option value="04:00 PM">04:00 PM</option>
-          </Select>
-          <Select value={visitType} onChange={(e) => setVisitType(e.target.value as 'IN_PERSON' | 'VIRTUAL')}>
-            <option value="IN_PERSON">In-Person Visit</option>
-            <option value="VIRTUAL">Virtual Tour</option>
-          </Select>
-          <Button type="submit" variant="secondary">Schedule Visit</Button>
-        </form>
-      </Card>
-
-      <DataTable
-        data={visits as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'propertyTitle', header: 'Property', sortable: true },
-          { key: 'scheduledDate', header: 'Date', sortable: true },
-          { key: 'timeSlot', header: 'Slot' },
-          { key: 'visitType', header: 'Type' },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'actions',
-            header: 'Actions',
-            render: (r) => (
-              <div className="flex gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const res = transitionVisitStatus(String(r.id), 'RESCHEDULED', 'Buyer requested new slot');
-                    if (res.ok) toast.success(res.message);
-                    else toast.error(res.message);
-                  }}
-                >
-                  Reschedule
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    const res = transitionVisitStatus(String(r.id), 'CANCELLED');
-                    if (res.ok) toast.success(res.message);
-                    else toast.error(res.message);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            ),
-          },
-        ]}
-      />
-    </div>
-  );
-};
+export const BuyerVisitsPage: React.FC = () => <BuyerVisits />;
 
 export const BuyerOffersPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
