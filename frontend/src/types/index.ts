@@ -336,6 +336,7 @@ export interface VerificationRequest {
   inspectionDate?: string;
   inspectionNotes?: string;
   decisionReason?: string;
+  decidedAt?: string;
   submittedAt: string;
 }
 

@@ -11,7 +11,7 @@ import PropertyCreationForm from './PropertyCreationForm';
 import PropertyUpdateHistory, { recordDemoChanges, type Change } from './PropertyUpdateHistory';
 import type { PropertyInput } from './propertyValidation';
 
-function initialValues(item: Listing | (Property & { state?: string; pincode?: string })): PropertyInput {
+export function initialValues(item: Listing | (Property & { state?: string; pincode?: string })): PropertyInput {
   const shared = {
     title: item.title, description: item.description, bedrooms: item.bedrooms, bathrooms: item.bathrooms,
     price: Number(item.price), builtUpArea: Number(item.builtUpArea),
