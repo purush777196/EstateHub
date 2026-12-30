@@ -205,10 +205,50 @@ export const AnalyticsValuationPage: React.FC = () => {
 
 export const AnalyticsGeoPage: React.FC = () => {
   const properties = usePropertyStore((s) => s.properties).filter((p) => p.listingStatus === 'PUBLISHED');
+  const [prefCity, setPrefCity] = useState('Vijayawada');
+  const [maxBudget, setMaxBudget] = useState(15000000);
+
+  const recommended = properties
+    .filter((p) => p.intent !== 'RENT' && p.price <= maxBudget)
+    .map((p) => ({
+      ...p,
+      matchScore: p.city === prefCity ? 94 : 78,
+    }))
+    .sort((a, b) => b.matchScore - a.matchScore)
+    .slice(0, 4);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Geographic & Supply-Demand Analytics" subtitle="Spatial property density and city-wise supply distribution." />
-      <PropertyMap properties={properties} heightClass="h-[460px]" />
+      <PageHeader title="Geographic Insights & Smart Recommendations" subtitle="Spatial property density and preference-based demo match scores." />
+      <PropertyMap properties={properties} heightClass="h-[420px]" />
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold">Property Recommendation Matcher (Demo)</h3>
+            <p className="text-xs text-slate-500">Matches published inventory against target city &amp; budget.</p>
+          </div>
+          <div className="flex gap-2">
+            <Select value={prefCity} onChange={(e) => setPrefCity(e.target.value)} className="w-40">
+              {SUPPORTED_CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
+            </Select>
+            <Input
+              type="number"
+              value={maxBudget}
+              onChange={(e) => setMaxBudget(Number(e.target.value) || 10000000)}
+              className="w-40"
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {recommended.map((p) => (
+            <div key={p.id} className="rounded-xl border border-slate-100 p-3 text-xs dark:border-slate-800">
+              <Badge variant="success">{p.matchScore}% Demo Match</Badge>
+              <p className="mt-1.5 line-clamp-1 font-bold">{p.title}</p>
+              <p className="text-slate-500">{p.city} &bull; {formatINR(p.price)}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 };

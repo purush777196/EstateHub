@@ -14,9 +14,10 @@ export const envSchema = z.object({
   FRONTEND_URL: z.string().min(1).default('http://localhost:5173'),
   API_PREFIX: z.string().startsWith('/').default('/api'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  AUTH_SECRET: z.string().min(16).optional(),
 });
 
-export type AppEnv = z.infer<typeof envSchema>;
+export type AppEnv = z.infer<typeof envSchema> & { AUTH_SECRET: string };
 
 export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
   const normalized: Record<string, string | undefined> = { ...raw };
@@ -30,7 +31,13 @@ export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
       .join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
   }
-  return parsed.data;
+  if (parsed.data.NODE_ENV === 'production' && !parsed.data.AUTH_SECRET) {
+    throw new Error('Invalid environment configuration: AUTH_SECRET is required in production');
+  }
+  return {
+    ...parsed.data,
+    AUTH_SECRET: parsed.data.AUTH_SECRET ?? 'estatehub-dev-session-secret-change-in-prod',
+  };
 }
 
 export const env: AppEnv = parseEnv(process.env);

@@ -246,10 +246,10 @@ export const VerificationInspectionsPage: React.FC = () => {
 };
 
 export const VerificationReportsPage: React.FC = () => {
-  const verifications = usePropertyStore((s) => s.verifications);
+  const { verifications, auditLogs } = usePropertyStore();
   return (
     <div className="space-y-6">
-      <PageHeader title="Simulated Verification Reports" subtitle="Download demo compliance summaries and officer throughput metrics." />
+      <PageHeader title="Simulated Verification Reports & Audit History" subtitle="Download demo compliance summaries and inspect verification officer logs." />
       <DataTable
         data={verifications as unknown as Record<string, unknown>[]}
         exportFilename="simulated-verification-report"
@@ -259,6 +259,15 @@ export const VerificationReportsPage: React.FC = () => {
           { key: 'officerName', header: 'Officer' },
           { key: 'submittedAt', header: 'Submitted' },
           { key: 'status', header: 'Simulated Result', render: (r) => <StatusBadge status={String(r.status)} /> },
+        ]}
+      />
+      <DataTable
+        data={auditLogs.slice(0, 12) as unknown as Record<string, unknown>[]}
+        columns={[
+          { key: 'timestamp', header: 'Timestamp' },
+          { key: 'actorName', header: 'Officer / Actor' },
+          { key: 'action', header: 'Action' },
+          { key: 'details', header: 'Details' },
         ]}
       />
     </div>

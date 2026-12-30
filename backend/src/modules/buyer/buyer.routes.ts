@@ -1,0 +1,29 @@
+import { Router } from 'express';
+import {
+  requireAuth,
+  requireBuyerProfileOwnership,
+  requireRole,
+} from '../../middleware/auth.js';
+import { validate } from '../../middleware/validate.js';
+import type { RequestWithMeta } from '../../types/index.js';
+import { buyerProfileController } from './buyer.controller.js';
+import { updateBuyerProfileSchema } from './buyer.schema.js';
+
+const buyerRouter = Router();
+
+buyerRouter.use(requireAuth, requireRole('BUYER', 'SUPER_ADMIN'));
+
+const enforceProfileOwner = requireBuyerProfileOwnership(async (req) => {
+  const reqMeta = req as RequestWithMeta;
+  return (req.params.userId ? String(req.params.userId) : reqMeta.user?.id) ?? null;
+});
+
+buyerRouter.get('/profile', enforceProfileOwner, buyerProfileController.getProfile);
+buyerRouter.put(
+  '/profile',
+  enforceProfileOwner,
+  validate({ body: updateBuyerProfileSchema }),
+  buyerProfileController.updateProfile,
+);
+
+export default buyerRouter;

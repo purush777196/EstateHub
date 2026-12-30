@@ -225,20 +225,31 @@ export const OwnerTenantsAppsPage: React.FC = () => {
 
 export const OwnerRentManagementPage: React.FC = () => {
   const transactions = usePropertyStore((s) => s.transactions).filter((t) => t.type === 'RENT');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const filtered = statusFilter === 'ALL' ? transactions : transactions.filter((t) => t.status === statusFilter);
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Rent Collection & Schedules"
-        subtitle="Track received tenant rent payments and send simulated reminders."
+        title="Rent Collection & Overdue Reminders"
+        subtitle="Track received tenant rent payments, filter pending/overdue items, and send simulated reminders."
         actions={
           <Button variant="outline" size="sm" onClick={() => toast.success('Simulated rent reminders sent to pending tenants.')}>
-            <Bell className="h-4 w-4" /> Send Rent Reminders
+            <Bell className="h-4 w-4" /> Send All Reminders
           </Button>
         }
       />
       <DataTable
-        data={transactions as unknown as Record<string, unknown>[]}
+        data={filtered as unknown as Record<string, unknown>[]}
         exportFilename="owner-rent-ledger"
+        filters={
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-40">
+            <option value="ALL">All Payments</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="PENDING">Pending / Overdue</option>
+            <option value="FAILED">Failed</option>
+          </Select>
+        }
         columns={[
           { key: 'referenceCode', header: 'Ref Code' },
           { key: 'payerName', header: 'Tenant', sortable: true },
@@ -246,6 +257,22 @@ export const OwnerRentManagementPage: React.FC = () => {
           { key: 'amount', header: 'Amount', render: (r) => formatINR(Number(r.amount)) },
           { key: 'date', header: 'Date', sortable: true },
           { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
+          {
+            key: 'remind',
+            header: 'Reminder',
+            render: (r) =>
+              r.status !== 'COMPLETED' ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => toast.success(`Sent simulated overdue rent reminder to ${String(r.payerName)}.`)}
+                >
+                  Remind
+                </Button>
+              ) : (
+                <Badge variant="success">Settled</Badge>
+              ),
+          },
         ]}
       />
     </div>
@@ -253,7 +280,7 @@ export const OwnerRentManagementPage: React.FC = () => {
 };
 
 export const OwnerLeasesPage: React.FC = () => {
-  const rentalAgreements = usePropertyStore((s) => s.rentalAgreements);
+  const { rentalAgreements, requestLeaseRenewal } = usePropertyStore();
   return (
     <div className="space-y-6">
       <PageHeader title="Lease Management" subtitle="Monitor active leases, upcoming expirations, and renewals." />
@@ -265,6 +292,22 @@ export const OwnerLeasesPage: React.FC = () => {
           { key: 'monthlyRent', header: 'Rent', render: (r) => formatINR(Number(r.monthlyRent), 'RENT') },
           { key: 'endDate', header: 'Expires' },
           { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
+          {
+            key: 'renew',
+            header: 'Renewal',
+            render: (r) => (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  requestLeaseRenewal(String(r.id));
+                  toast.success(`Lease renewal notice issued for ${String(r.tenantName)}.`);
+                }}
+              >
+                Renew Lease
+              </Button>
+            ),
+          },
         ]}
       />
     </div>

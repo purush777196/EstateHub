@@ -137,13 +137,41 @@ export const MarketingCampaignsPage: React.FC = () => {
 export const MarketingFeaturedPromosPage: React.FC = () => {
   const { properties, toggleFeaturedProperty } = usePropertyStore();
   const published = properties.filter((p) => p.listingStatus === 'PUBLISHED');
+  const [promoCode, setPromoCode] = useState('ESTATE2027');
+  const [promoDiscount, setPromoDiscount] = useState('15% Fee Waiver');
+  const [promos, setPromos] = useState([
+    { code: 'FESTIVE50', discount: '50% Stamp Assistance (Demo)', status: 'ACTIVE' },
+  ]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Featured Properties & Promotions"
-        subtitle="Promote eligible listings to the Home Page & Featured Marketplace immediately."
+        title="Featured Properties & Promotional Offers"
+        subtitle="Promote eligible listings to the Home Page & manage promotional offers."
       />
+      <Card className="space-y-3">
+        <h3 className="text-sm font-bold">Create Promotional Offer</h3>
+        <div className="flex flex-wrap gap-2">
+          <Input value={promoCode} onChange={(e) => setPromoCode(e.target.value)} placeholder="Promo Code" className="w-40" />
+          <Input value={promoDiscount} onChange={(e) => setPromoDiscount(e.target.value)} placeholder="Offer Benefit" className="w-56" />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              if (!promoCode.trim()) return;
+              setPromos((prev) => [{ code: promoCode.toUpperCase(), discount: promoDiscount, status: 'ACTIVE' }, ...prev]);
+              toast.success(`Promotion ${promoCode.toUpperCase()} activated.`);
+            }}
+          >
+            Add Promotion
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {promos.map((pr) => (
+            <Badge key={pr.code} variant="gold">{pr.code}: {pr.discount}</Badge>
+          ))}
+        </div>
+      </Card>
       <DataTable
         data={published as unknown as Record<string, unknown>[]}
         columns={[

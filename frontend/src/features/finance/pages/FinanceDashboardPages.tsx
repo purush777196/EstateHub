@@ -60,9 +60,11 @@ export const FinanceOverviewPage: React.FC = () => {
 };
 
 export const FinanceTransactionsPage: React.FC = () => {
-  const transactions = usePropertyStore((s) => s.transactions);
+  const { transactions, recordSimulatedPayment } = usePropertyStore();
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sandboxAmount, setSandboxAmount] = useState('150000');
+  const [sandboxMethod, setSandboxMethod] = useState<'UPI' | 'CARD' | 'NETBANKING'>('UPI');
 
   const filtered = transactions.filter(
     (t) =>
@@ -72,7 +74,50 @@ export const FinanceTransactionsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Transaction Management" subtitle="All simulated property bookings, rents, deposits, and commissions." />
+      <PageHeader title="Transaction Management & Gateway Sandbox" subtitle="Simulated bookings, rents, deposits, commissions, and sandbox test payments." />
+      <Card className="flex flex-col justify-between gap-4 border-amber-200/70 bg-amber-50/40 sm:flex-row sm:items-center dark:border-amber-800/40 dark:bg-amber-950/20">
+        <div>
+          <Badge variant="gold">Payment Gateway Sandbox (Simulated)</Badge>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+            Test Razorpay/UPI sandbox recording in INR without processing real funds.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="number"
+            value={sandboxAmount}
+            onChange={(e) => setSandboxAmount(e.target.value)}
+            className="w-36"
+            placeholder="INR Amount"
+          />
+          <Select value={sandboxMethod} onChange={(e) => setSandboxMethod(e.target.value as 'UPI' | 'CARD' | 'NETBANKING')} className="w-32">
+            <option value="UPI">UPI Sandbox</option>
+            <option value="CARD">Card Sandbox</option>
+            <option value="NETBANKING">NetBanking</option>
+          </Select>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              const res = recordSimulatedPayment({
+                type: 'BOOKING',
+                propertyTitle: 'Sandbox Demo Booking',
+                payerId: 'buyer-001',
+                payerName: 'Sandbox Demo User',
+                payeeId: 'seller-001',
+                payeeName: 'EstateHub Escrow (Demo)',
+                amount: Number(sandboxAmount) || 50000,
+                paymentMethod: sandboxMethod,
+                description: 'Simulated payment gateway sandbox test',
+              });
+              if (res.ok) toast.success(res.message);
+              else toast.error(res.message);
+            }}
+          >
+            Simulate Gateway Payment
+          </Button>
+        </div>
+      </Card>
       <DataTable
         data={filtered as unknown as Record<string, unknown>[]}
         exportFilename="estatehub-transactions"
