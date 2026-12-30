@@ -89,5 +89,26 @@ export const swaggerSpec = {
         },
       },
     },
+    '/properties/search': {
+      get: {
+        summary: 'Search published, non-archived sale properties by title, city, or locality',
+        parameters: [
+          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } },
+        ],
+        responses: {
+          200: {
+            description: 'Paginated matching sale properties',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PaginatedResponse' },
+              },
+            },
+          },
+          400: { description: 'Invalid search query parameters' },
+        },
+      },
+    },
   },
 };

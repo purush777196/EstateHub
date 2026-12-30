@@ -29,6 +29,58 @@ const statusSchema = z.object({
   status: z.nativeEnum(PropertyStatus),
 });
 
+const searchQuerySchema = z.object({
+  q: z.string().trim().max(150).optional().default(''),
+  page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, 'Limit must be at least 1')
+    .max(50, 'Page size cannot exceed 50')
+    .default(10),
+});
+
+propertiesRouter.get(
+  '/search',
+  validate({ query: searchQuerySchema }),
+  async (req, res, next) => {
+    try {
+      const { q, page, limit } = req.query as unknown as z.infer<typeof searchQuerySchema>;
+      const skip = (page - 1) * limit;
+
+      const where = {
+        archivedAt: null,
+        status: PropertyStatus.PUBLISHED,
+        listingType: PropertyListingType.SALE,
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: q, mode: 'insensitive' as const } },
+                { location: { is: { city: { contains: q, mode: 'insensitive' as const } } } },
+                { location: { is: { locality: { contains: q, mode: 'insensitive' as const } } } },
+              ],
+            }
+          : {}),
+      };
+
+      const [items, total] = await Promise.all([
+        prisma.property.findMany({
+          where,
+          skip,
+          take: limit,
+          include: { location: true, images: true },
+          orderBy: { createdAt: 'desc' },
+        }),
+        prisma.property.count({ where }),
+      ]);
+
+      return sendPaginated(res, items, buildPaginationMeta(page, limit, total));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 propertiesRouter.get('/', async (req, res, next) => {
   try {
     const { page, limit, skip } = parsePagination(req.query);

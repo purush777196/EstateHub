@@ -18,6 +18,7 @@ import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
 import { Badge, Button, Card, EmptyState, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
+import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { PropertyComparePage } from '@/pages/public/CompareAndSellPages';
 import { useAuthStore } from '@/store/authStore';
@@ -119,12 +120,35 @@ export const BuyerOverviewPage: React.FC = () => {
   );
 };
 
-export const BuyerDiscoverPage: React.FC = () => (
-  <MarketplacePage
-    title="Discover Properties"
-    subtitle="Search verified properties with grid, list, and interactive map views."
-  />
-);
+export const BuyerDiscoverPage: React.FC = () => {
+  const [showFullMarketplace, setShowFullMarketplace] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Discover Sale Properties"
+        subtitle="Search published sale properties by title, city, or locality."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowFullMarketplace((v) => !v)}
+          >
+            {showFullMarketplace ? 'Back to Quick Sale Search' : 'Advanced Filters & Map'}
+          </Button>
+        }
+      />
+      {showFullMarketplace ? (
+        <MarketplacePage
+          title="Full Property Marketplace"
+          subtitle="Filter across Buy, Rent & Commercial listings with Grid, List, and Map views."
+        />
+      ) : (
+        <BuyerPropertySearch />
+      )}
+    </div>
+  );
+};
 
 export const BuyerSavedPage: React.FC = () => {
   const { properties } = usePropertyStore();
