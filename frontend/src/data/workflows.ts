@@ -66,6 +66,10 @@ export const DEMO_VISITS: PropertyVisit[] = Array.from({ length: 30 }, (_, i) =>
     timeSlot: i % 2 === 0 ? '10:30 AM' : '04:00 PM',
     visitType: i % 4 === 0 ? 'VIRTUAL' : 'IN_PERSON',
     status: statuses[i % statuses.length],
+    original: statuses[i % statuses.length] === 'RESCHEDULED' ? {
+      scheduledDate: `2027-01-${String((i % 25) + 2).padStart(2, '0')}`,
+      timeSlot: '12:00 PM', status: 'CONFIRMED', notes: 'Original walkthrough appointment.',
+    } : undefined,
     notes: 'Buyer requested parking and clubhouse walkthrough.',
     createdAt: `2026-12-${String((i % 25) + 1).padStart(2, '0')}`,
   };

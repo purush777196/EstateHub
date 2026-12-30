@@ -31,6 +31,8 @@ export const respondToCounterofferSchema = z
       .number({ invalid_type_error: 'Counteroffer amount must be a valid number' })
       .finite('Counteroffer amount must be finite')
       .positive('Counteroffer amount must be positive')
+      .max(9999999999999.99)
+      .refine(value => Number(value.toFixed(2)) === value, 'Use at most two decimal places')
       .optional(),
     message: z.string().trim().max(1000, 'Message cannot exceed 1000 characters').optional(),
   })

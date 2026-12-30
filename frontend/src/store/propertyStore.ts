@@ -155,6 +155,7 @@ interface PropertyStoreState {
     nextStatus: OfferStatus,
     actorName: string,
     counterAmount?: number,
+    note?: string,
   ) => ActionResult<PropertyOffer>;
 
   // Rental Applications & Agreements (Workflow 4)
@@ -566,6 +567,8 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
     const updated: PropertyVisit = {
       ...visit,
       status: nextStatus,
+      original: undefined,
+      sellerDecision: undefined,
       notes: notes ?? visit.notes,
     };
     set((s) => ({ visits: s.visits.map((v) => (v.id === id ? updated : v)) }));
@@ -614,7 +617,7 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
     return { ok: true, message: 'Demo purchase offer submitted.', data: offer };
   },
 
-  updateOfferStatus: (id, nextStatus, actorName, counterAmount) => {
+  updateOfferStatus: (id, nextStatus, actorName, counterAmount, note) => {
     const offer = get().offers.find((o) => o.id === id);
     if (!offer) return { ok: false, message: 'Offer not found.' };
     if (!canTransitionOffer(offer.status, nextStatus)) {
@@ -623,18 +626,24 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
         message: `Cannot transition offer from ${offer.status} to ${nextStatus}.`,
       };
     }
+    const amount = nextStatus === 'ACCEPTED' ? offer.counterAmount ?? offer.offerAmount
+      : nextStatus === 'UNDER_REVIEW' ? counterAmount ?? offer.offerAmount : offer.offerAmount;
     const updated: PropertyOffer = {
       ...offer,
       status: nextStatus,
-      counterAmount: counterAmount ?? offer.counterAmount,
+      offerAmount: amount,
+      counterAmount: nextStatus === 'COUNTERED' ? counterAmount : undefined,
       timeline: [
         ...offer.timeline,
         {
-          date: new Date().toISOString().slice(0, 10),
+          date: new Date().toISOString(),
           actor: actorName,
+          amount: counterAmount ?? amount,
+          note,
           action:
             nextStatus === 'COUNTERED' && counterAmount
               ? `Countered with Rs. ${counterAmount.toLocaleString('en-IN')}`
+              : nextStatus === 'UNDER_REVIEW' && counterAmount ? 'Submitted revised offer'
               : `Marked offer as ${nextStatus}`,
         },
       ],

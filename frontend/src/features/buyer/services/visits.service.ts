@@ -76,15 +76,15 @@ export function isEligibleToCancelVisit(status: VisitStatus): boolean {
 }
 
 export function isEligibleToRescheduleVisit(status: VisitStatus): boolean {
-  return ACTIVE_VISIT_STATUSES.includes(status);
+  return status === 'REQUESTED' || status === 'CONFIRMED';
 }
 
-function mapStoreVisit(visit: PropertyVisit): BuyerVisitRecord {
+export function mapStoreVisit(visit: PropertyVisit): BuyerVisitRecord {
   const prop = usePropertyStore.getState().properties.find((p) => p.id === visit.propertyId);
-  const hostRole: 'AGENT' | 'SELLER' = prop?.agentId ? 'AGENT' : 'SELLER';
+  const hostRole: 'AGENT' | 'SELLER' = prop?.agentId === visit.hostId ? 'AGENT' : 'SELLER';
   return {
     ...visit,
-    hostName: prop?.agentName ?? visit.hostName,
+    hostName: visit.hostName,
     hostRole,
     requiresConfirmation: visit.status === 'REQUESTED' || visit.status === 'RESCHEDULED',
   };
@@ -142,8 +142,8 @@ export const visitsService = {
     const overlapping = store.visits.find(
       (v) =>
         ACTIVE_VISIT_STATUSES.includes(v.status) &&
-        v.scheduledDate === parsed.data.scheduledDate &&
-        v.timeSlot === parsed.data.timeSlot &&
+        ((v.scheduledDate === parsed.data.scheduledDate && v.timeSlot === parsed.data.timeSlot) ||
+          (v.original?.scheduledDate === parsed.data.scheduledDate && v.original.timeSlot === parsed.data.timeSlot)) &&
         (v.propertyId === parsed.data.propertyId || v.buyerId === buyerId),
     );
 
@@ -235,8 +235,8 @@ export const visitsService = {
       (v) =>
         v.id !== visitId &&
         ACTIVE_VISIT_STATUSES.includes(v.status) &&
-        v.scheduledDate === parsed.data.scheduledDate &&
-        v.timeSlot === parsed.data.timeSlot &&
+        ((v.scheduledDate === parsed.data.scheduledDate && v.timeSlot === parsed.data.timeSlot) ||
+          (v.original?.scheduledDate === parsed.data.scheduledDate && v.original.timeSlot === parsed.data.timeSlot)) &&
         (v.propertyId === existing.propertyId || v.buyerId === existing.buyerId),
     );
 
@@ -251,6 +251,11 @@ export const visitsService = {
 
     const updated: PropertyVisit = {
       ...existing,
+      original: {
+        scheduledDate: existing.scheduledDate, timeSlot: existing.timeSlot,
+        status: existing.status === 'CONFIRMED' ? 'CONFIRMED' : 'REQUESTED', notes: existing.notes,
+      },
+      sellerDecision: undefined,
       scheduledDate: parsed.data.scheduledDate,
       timeSlot: parsed.data.timeSlot,
       status: 'RESCHEDULED',

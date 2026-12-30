@@ -185,6 +185,8 @@ export interface PropertyEnquiry {
 }
 
 export interface PropertyVisit {
+  original?: { scheduledDate: string; timeSlot: string; status: 'REQUESTED' | 'CONFIRMED'; notes?: string };
+  sellerDecision?: 'RESCHEDULE_APPROVED' | 'RESCHEDULE_REJECTED' | 'CONFIRMED' | 'REJECTED' | 'COMPLETED';
   id: string;
   propertyId: string;
   propertyTitle: string;
@@ -215,7 +217,7 @@ export interface PropertyOffer {
   status: OfferStatus;
   financingType: 'HOME_LOAN' | 'SELF_FUNDED';
   notes: string;
-  timeline: { date: string; actor: string; action: string }[];
+  timeline: { date: string; actor: string; action: string; amount?: number; note?: string }[];
   createdAt: string;
 }
 

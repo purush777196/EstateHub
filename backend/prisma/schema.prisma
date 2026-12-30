@@ -398,6 +398,11 @@ model PropertyVisit {
   timeSlot      String      @map("time_slot") @db.VarChar(30)
   visitType     VisitType   @default(IN_PERSON) @map("visit_type")
   status        VisitStatus @default(REQUESTED)
+  requestedDate DateTime?   @map("requested_date") @db.Date
+  requestedSlot String?     @map("requested_slot") @db.VarChar(30)
+  requestedNotes String?    @map("requested_notes") @db.Text
+  originalStatus VisitStatus? @map("original_status")
+  sellerDecision String?    @map("seller_decision") @db.VarChar(40)
   notes         String?     @db.Text
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
