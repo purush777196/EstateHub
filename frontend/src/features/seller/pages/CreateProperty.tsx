@@ -55,7 +55,7 @@ export function useSellerListings() {
     let active = true;
     setLoading(true);
     setFailed(false);
-    backendApiClient.get<Listing[]>(endpoint).then(result => {
+    backendApiClient.get<Listing[]>(endpoint + '?includeArchived=true').then(result => {
       if (!active) return;
       if (!result.success || !result.data) {
         setFailed(true);
@@ -83,6 +83,7 @@ export function useSellerListings() {
 
   return {
     remote,
+    remove: (id: string) => setRemote(items => items.filter(item => item.id !== id)),
     replace: (saved: Listing) => setRemote(items => items.map(item => item.id === saved.id ? saved : item)),
     rows, loading, failed, transition, retry: () => setAttempt(n => n + 1),
     prepend: (draft: Listing) => setRemote(items => [draft, ...items]),

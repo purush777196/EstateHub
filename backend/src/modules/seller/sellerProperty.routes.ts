@@ -6,14 +6,16 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { propertySchema } from './propertyValidation.js';
 import { createDraft, listProperties } from './sellerProperty.service.js';
 import propertyEditRouter from './propertyEdit.routes.js';
+import propertyArchiveRouter from './propertyArchive.routes.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('SELLER'));
 router.use(propertyEditRouter);
+router.use(propertyArchiveRouter);
 
 router.get('/', async (req, res, next) => {
   try {
-    const properties = await listProperties((req as RequestWithMeta).user!.id);
+    const properties = await listProperties((req as RequestWithMeta).user!.id, req.query.includeArchived === 'true');
     sendSuccess(res, properties, 'Seller properties retrieved');
   } catch (error) {
     next(error);

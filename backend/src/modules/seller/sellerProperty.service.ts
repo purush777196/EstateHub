@@ -9,9 +9,13 @@ export const include = {
 
 export const seller = (id: string) => ({ id, role: 'SELLER', status: 'ACTIVE', archivedAt: null } as const);
 
-export function listProperties(ownerId: string) {
+export function listProperties(ownerId: string, includeArchived = false) {
   return prisma.property.findMany({
-    where: { ownerId, owner: seller(ownerId), archivedAt: null },
+    where: {
+      ownerId, owner: seller(ownerId),
+      ...(includeArchived ? { OR: [{ archivedAt: null }, { status: 'ARCHIVED' as const }] }
+        : { archivedAt: null, status: { not: 'ARCHIVED' as const } }),
+    },
     include,
     orderBy: { createdAt: 'desc' },
   });

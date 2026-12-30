@@ -68,7 +68,10 @@ export async function editProperty(ownerId: string, id: string, patch: Patch, re
 
 export function propertyHistory(ownerId: string, id: string) {
   return prisma.$transaction(async tx => {
-    const item = await tx.property.findFirst({ where: owned(ownerId, id), select: { id: true } });
+    const item = await tx.property.findFirst({
+      where: { id, ownerId, owner: seller(ownerId), OR: [{ archivedAt: null }, { status: 'ARCHIVED' }] },
+      select: { id: true },
+    });
     if (!item) throw ApiError.notFound('Property not found');
     return tx.auditLog.findMany({
       where: audit(ownerId, id),

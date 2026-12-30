@@ -6,13 +6,14 @@ import {
   IndianRupee,
   Send,
   Star,
-  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader, SafeImage } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, ConfirmDialog, Input, Select, StatusBadge } from '@/components/ui';
+import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
+import ArchivedProperties from './ArchivedProperties';
+import PropertyArchiveDialog, { type ArchiveRequest } from './PropertyArchiveDialog';
 import EditProperty from './EditProperty';
 import CreateProperty, { useSellerListings } from './CreateProperty';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
@@ -72,9 +73,12 @@ export const SellerListingsPage: React.FC = () => {
 
 function SellerListings() {
   const currentUser = useAuthStore((s) => s.currentUser);
-  const { transitionListingStatus, deleteDraftProperty } = usePropertyStore();
-  const { rows, loading, failed, retry, prepend, transition, remote, replace } = useSellerListings();
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const { transitionListingStatus } = usePropertyStore();
+  const { rows, loading, failed, retry, prepend, transition, remote, replace, remove } = useSellerListings();
+  const [request, setRequest] = useState<ArchiveRequest>();
+  const [archived, setArchived] = useState(false);
+  const archivedRows = rows.filter(row => row.listingStatus === 'ARCHIVED');
+  const visible = archived ? archivedRows : rows.filter(row => row.listingStatus !== 'ARCHIVED');
 
   if (loading) return <p role="status">Loading properties…</p>;
   if (failed) return <Button onClick={retry}>Retry loading properties</Button>;
@@ -84,12 +88,14 @@ function SellerListings() {
       <PageHeader
         title="Property Listing Management"
         subtitle="Lifecycle: DRAFT -> PENDING_APPROVAL -> APPROVED -> PUBLISHED"
-        actions={<CreateProperty prepend={prepend} />}
+        actions={!archived && <CreateProperty prepend={prepend} />}
       />
+      <ArchivedProperties archived={archived} count={archivedRows.length} onChange={setArchived} />
 
       <DataTable
-        data={rows as unknown as Record<string, unknown>[]}
-        exportFilename="seller-listings"
+        key={archived ? 'archived' : 'current'}
+        data={visible as unknown as Record<string, unknown>[]}
+        exportFilename={archived ? 'archived-properties' : 'seller-listings'}
         columns={[
           { key: 'title', header: 'Property Title', sortable: true },
           { key: 'city', header: 'City', sortable: true },
@@ -104,79 +110,24 @@ function SellerListings() {
               const id = String(r.id);
               const editor = <EditProperty key={id} id={id} status={status}
                 remote={remote.find(item => item.id === id)} replace={replace} />;
-              if (!ENV_CONFIG.useMockApi) {
-                const action = ({
-                  DRAFT: ['Submit', 'PENDING_APPROVAL'],
-                  APPROVED: ['Publish', 'PUBLISHED'],
-                  PUBLISHED: ['Archive', 'ARCHIVED'],
-                } as Record<string, string[]>)[status];
-                return <div className="flex flex-wrap gap-1.5">
-                  {editor}
-                  {action && <Button size="sm" onClick={() => transition(id, action[1])}>{action[0]}</Button>}
-                </div>;
-              }
+              const ask = (action: ArchiveRequest['action']) => setRequest({ id, title: String(r.title), action });
+              const advance = (next: 'PENDING_APPROVAL' | 'PUBLISHED') => {
+                if (!ENV_CONFIG.useMockApi) return void transition(id, next);
+                const result = transitionListingStatus(id, next, currentUser?.name ?? 'Seller', 'SELLER');
+                if (result.ok) toast.success(result.message);
+                else toast.error(result.message);
+              };
               return (
                 <div className="flex flex-wrap gap-1.5">
                   {editor}
-                  {status === 'DRAFT' && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          const res = transitionListingStatus(
-                            id,
-                            'PENDING_APPROVAL',
-                            currentUser?.name ?? 'Seller',
-                            'SELLER',
-                          );
-                          if (res.ok) toast.success(res.message);
-                          else toast.error(res.message);
-                        }}
-                      >
-                        Submit
-                      </Button>
-                      <Button size="sm" variant="danger" onClick={() => setDeleteId(id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </>
-                  )}
-                  {status === 'APPROVED' && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => {
-                        const res = transitionListingStatus(
-                          id,
-                          'PUBLISHED',
-                          currentUser?.name ?? 'Seller',
-                          'SELLER',
-                        );
-                        if (res.ok) toast.success(res.message);
-                        else toast.error(res.message);
-                      }}
-                    >
-                      Publish
-                    </Button>
-                  )}
-                  {status === 'PUBLISHED' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        const res = transitionListingStatus(
-                          id,
-                          'ARCHIVED',
-                          currentUser?.name ?? 'Seller',
-                          'SELLER',
-                        );
-                        if (res.ok) toast.success(res.message);
-                        else toast.error(res.message);
-                      }}
-                    >
-                      Archive
-                    </Button>
-                  )}
+                  {status === 'DRAFT' && <>
+                    <Button size="sm" variant="secondary" onClick={() => advance('PENDING_APPROVAL')}>Submit</Button>
+                    <Button size="sm" variant="danger" onClick={() => ask('delete')}>Delete Draft</Button>
+                  </>}
+                  {status === 'APPROVED' && <Button size="sm" onClick={() => advance('PUBLISHED')}>Publish</Button>}
+                  {archived
+                    ? <Button size="sm" variant="secondary" onClick={() => ask('restore')}>Restore as Draft</Button>
+                    : <Button size="sm" variant="outline" onClick={() => ask('archive')}>Archive Property</Button>}
                 </div>
               );
             },
@@ -184,22 +135,8 @@ function SellerListings() {
         ]}
       />
 
-      <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Draft Listing?"
-        description="This action permanently deletes the eligible draft property from demo state."
-        confirmLabel="Delete Draft"
-        danger
-        onCancel={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId) {
-            const res = deleteDraftProperty(deleteId);
-            if (res.ok) toast.success(res.message);
-            else toast.error(res.message);
-          }
-          setDeleteId(null);
-        }}
-      />
+      {request && <PropertyArchiveDialog request={request} close={() => setRequest(undefined)}
+        replace={replace} remove={remove} />}
     </div>
   );
 }
