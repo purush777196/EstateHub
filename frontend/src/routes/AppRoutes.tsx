@@ -90,6 +90,7 @@ const BuyerFinancialToolsPage = lazy(() => import('@/features/buyer/pages/BuyerD
 const BuyerSettingsPage = lazy(() => import('@/features/buyer/pages/BuyerDashboardPages').then((m) => ({ default: m.BuyerSettingsPage })));
 
 // Dashboard 02 - Seller
+const SellerProfile = lazy(() => import('@/features/seller/pages/SellerProfile'));
 const SellerOverviewPage = lazy(() => import('@/features/seller/pages/SellerDashboardPages').then((m) => ({ default: m.SellerOverviewPage })));
 const SellerListingsPage = lazy(() => import('@/features/seller/pages/SellerDashboardPages').then((m) => ({ default: m.SellerListingsPage })));
 const SellerMediaPricingPage = lazy(() => import('@/features/seller/pages/SellerDashboardPages').then((m) => ({ default: m.SellerMediaPricingPage })));
@@ -272,6 +273,7 @@ export const AppRoutes: React.FC = () => (
       <Route element={<RoleProtectedRoute allowedRole="SELLER" />}>
         <Route path="/seller" element={<DashboardLayout role="SELLER" />}>
           <Route index element={<SellerOverviewPage />} />
+          <Route path="profile" element={<SellerProfile />} />
           <Route path="listings" element={<SellerListingsPage />} />
           <Route path="media-pricing" element={<SellerMediaPricingPage />} />
           <Route path="enquiries" element={<SellerEnquiriesPage />} />
