@@ -29,7 +29,10 @@ export interface RequestOptions extends RequestInit {
 function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    return window.sessionStorage.getItem('estatehub-auth-token') || window.localStorage.getItem('estatehub-auth-token');
+    return (
+      window.sessionStorage.getItem('estatehub-auth-token') ||
+      window.localStorage.getItem('estatehub-auth-token')
+    );
   } catch {
     return null;
   }

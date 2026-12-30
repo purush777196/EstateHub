@@ -16,3 +16,10 @@ export interface ApiErrorDetail {
   field?: string;
   message: string;
 }
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}

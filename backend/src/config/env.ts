@@ -13,6 +13,7 @@ export const envSchema = z.object({
     ),
   FRONTEND_URL: z.string().min(1).default('http://localhost:5173'),
   API_PREFIX: z.string().startsWith('/').default('/api'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   AUTH_SECRET: z.string().min(16).optional(),
 });
 
@@ -31,7 +32,7 @@ export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
     throw new Error(`Invalid environment configuration: ${details}`);
   }
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.AUTH_SECRET) {
-    throw new Error('AUTH_SECRET is required in production');
+    throw new Error('Invalid environment configuration: AUTH_SECRET is required in production');
   }
   return {
     ...parsed.data,

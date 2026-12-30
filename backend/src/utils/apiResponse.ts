@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import type { ApiErrorDetail } from '../types/index.js';
+import type { ApiErrorDetail, PaginationMeta } from '../types/index.js';
 
 export function sendSuccess<T>(
   res: Response,
@@ -24,5 +24,18 @@ export function sendError(
     success: false,
     message,
     errors,
+  });
+}
+
+export function sendPaginated<T>(
+  res: Response,
+  data: T[],
+  pagination: PaginationMeta,
+  statusCode = 200,
+) {
+  return res.status(statusCode).json({
+    success: true,
+    data,
+    pagination,
   });
 }

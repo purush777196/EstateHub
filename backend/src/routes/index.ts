@@ -1,0 +1,32 @@
+import { Router } from 'express';
+import authRouter from '../modules/auth/auth.routes.js';
+import buyerRouter from '../modules/buyer/buyer.routes.js';
+import {
+  adminRouter,
+  analyticsRouter,
+  createRoleDashboardRouter,
+  notificationsRouter,
+} from '../modules/dashboards/dashboard.routes.js';
+import propertiesRouter from '../modules/properties/properties.routes.js';
+import healthRouter from './health.routes.js';
+
+const apiRouter = Router();
+
+apiRouter.use('/', healthRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/properties', propertiesRouter);
+apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/buyer', buyerRouter);
+apiRouter.use('/seller', createRoleDashboardRouter('SELLER', 'Seller Dashboard'));
+apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
+apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
+apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
+apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
+apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
+apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
+apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
+apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
+apiRouter.use('/analytics', analyticsRouter);
+apiRouter.use('/admin', adminRouter);
+
+export default apiRouter;

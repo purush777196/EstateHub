@@ -29,6 +29,7 @@ import { useNotificationStore } from '@/store/notificationStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import { useThemeStore } from '@/store/themeStore';
+import { buyerProfileFormSchema, buyerProfileService } from '@/features/buyer/services/buyerProfileService';
 import {
   calculateEMI,
   calculateRentalYield,
@@ -219,5 +220,37 @@ describe('Cross-Dashboard Workflows & Stores', () => {
       description: 'Jan 2027 Rent',
     });
     expect(payRes.ok).toBe(true);
+  });
+
+  it('validates and persists buyer profile & preferences in demo mode', async () => {
+    const invalid = buyerProfileFormSchema.safeParse({
+      fullName: 'A',
+      phone: '123',
+      city: 'V',
+      address: 'No',
+      preferredPropertyType: 'APARTMENT',
+      preferredLocation: 'Vijayawada',
+      budgetMin: 10000000,
+      budgetMax: 5000000,
+      preferredBedrooms: 3,
+      preferredFurnishing: 'FURNISHED',
+    });
+    expect(invalid.success).toBe(false);
+
+    const updateRes = await buyerProfileService.updateProfile({
+      fullName: 'Aarav Reddy Updated',
+      phone: '+91 98480 99887',
+      city: 'Hyderabad',
+      address: 'Jubilee Hills Road 10',
+      preferredPropertyType: 'VILLA',
+      preferredLocation: 'Hyderabad',
+      budgetMin: 8000000,
+      budgetMax: 25000000,
+      preferredBedrooms: 4,
+      preferredFurnishing: 'FURNISHED',
+    });
+    expect(updateRes.success).toBe(true);
+    expect(useAuthStore.getState().currentUser?.name).toBe('Aarav Reddy Updated');
+    expect(usePreferenceStore.getState().budgetMax).toBe(25000000);
   });
 });

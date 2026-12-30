@@ -141,21 +141,45 @@ export const AgentLeadsKanbanPage: React.FC = () => {
   );
 };
 
-export const AgentClientsPage: React.FC = () => (
-  <div className="space-y-6">
-    <PageHeader title="Client Directory" subtitle="Active buyer and investor profiles managed by your advisory desk." />
-    <DataTable
-      data={DEMO_BUYERS as unknown as Record<string, unknown>[]}
-      columns={[
-        { key: 'name', header: 'Client Name', sortable: true },
-        { key: 'city', header: 'City', sortable: true },
-        { key: 'email', header: 'Email' },
-        { key: 'phone', header: 'Phone' },
-        { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-      ]}
-    />
-  </div>
-);
+export const AgentClientsPage: React.FC = () => {
+  const leads = usePropertyStore((s) => s.leads);
+  const upcomingFollowUps = leads.filter((l) => l.stage !== 'CLOSED_WON' && l.stage !== 'CLOSED_LOST').slice(0, 4);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Client Directory & Follow-Up Reminders" subtitle="Active buyer profiles, preferred budgets, and scheduled agent follow-ups." />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {upcomingFollowUps.map((f) => (
+          <Card key={f.id} className="space-y-1.5 p-4 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold">{f.name}</span>
+              <Badge variant="gold">{f.nextFollowUp}</Badge>
+            </div>
+            <p className="text-slate-500">{f.preferredCity} &bull; {formatINR(f.budget)}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-1 w-full"
+              onClick={() => toast.success(`Follow-up reminder logged for ${f.name}.`)}
+            >
+              Mark Contacted
+            </Button>
+          </Card>
+        ))}
+      </div>
+      <DataTable
+        data={DEMO_BUYERS as unknown as Record<string, unknown>[]}
+        columns={[
+          { key: 'name', header: 'Client Name', sortable: true },
+          { key: 'city', header: 'Preferred City', sortable: true },
+          { key: 'email', header: 'Email' },
+          { key: 'phone', header: 'Phone' },
+          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
+        ]}
+      />
+    </div>
+  );
+};
 
 export const AgentPropertiesPage: React.FC = () => {
   const properties = usePropertyStore((s) => s.properties).slice(0, 9);

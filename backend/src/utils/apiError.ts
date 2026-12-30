@@ -3,11 +3,18 @@ import type { ApiErrorDetail } from '../types/index.js';
 export class ApiError extends Error {
   public readonly statusCode: number;
   public readonly errors: ApiErrorDetail[];
+  public readonly isOperational: boolean;
 
-  constructor(statusCode: number, message: string, errors: ApiErrorDetail[] = []) {
+  constructor(
+    statusCode: number,
+    message: string,
+    errors: ApiErrorDetail[] = [],
+    isOperational = true,
+  ) {
     super(message);
     this.statusCode = statusCode;
     this.errors = errors;
+    this.isOperational = isOperational;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 
@@ -29,5 +36,13 @@ export class ApiError extends Error {
 
   static conflict(message = 'Duplicate record exists', errors: ApiErrorDetail[] = []) {
     return new ApiError(409, message, errors);
+  }
+
+  static serviceUnavailable(message = 'Service temporarily unavailable') {
+    return new ApiError(503, message);
+  }
+
+  static internal(message = 'Internal server error') {
+    return new ApiError(500, message, [], false);
   }
 }

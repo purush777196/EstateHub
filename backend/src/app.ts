@@ -1,30 +1,34 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { buildCorsOptions } from './config/cors.js';
 import { env } from './config/env.js';
+import { swaggerSpec } from './config/swagger.js';
+import { API_CONSTANTS } from './constants/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import buyerRouter from './modules/buyer/buyer.routes.js';
-import { sendError, sendSuccess } from './utils/apiResponse.js';
+import { notFoundHandler } from './middleware/notFound.js';
+import { apiRateLimiter } from './middleware/rateLimiter.js';
+import { attachRequestId, requestLogger } from './middleware/requestLogger.js';
+import apiRouter from './routes/index.js';
 
 export function createApp() {
   const app = express();
+
   app.disable('x-powered-by');
+  app.use(attachRequestId);
   app.use(helmet());
-  app.use(
-    cors({
-      origin: env.FRONTEND_URL.split(',').map((o) => o.trim()),
-      credentials: true,
-    }),
-  );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(cors(buildCorsOptions(env.FRONTEND_URL)));
+  app.use(express.json({ limit: API_CONSTANTS.JSON_BODY_LIMIT }));
+  app.use(express.urlencoded({ extended: true, limit: API_CONSTANTS.JSON_BODY_LIMIT }));
+  app.use(requestLogger);
 
-  app.get(`${env.API_PREFIX}/health`, (_req, res) =>
-    sendSuccess(res, { status: 'UP', service: 'EstateHub Backend' }, 'EstateHub API is running'),
-  );
+  app.use(env.API_PREFIX, apiRateLimiter);
+  app.use(`${env.API_PREFIX}/docs`, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.get(`${env.API_PREFIX}/docs.json`, (_req, res) => res.json(swaggerSpec));
+  app.use(env.API_PREFIX, apiRouter);
 
-  app.use(`${env.API_PREFIX}/buyer`, buyerRouter);
-
-  app.use((req, res) => sendError(res, 404, `Route not found: ${req.method} ${req.originalUrl}`));
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;

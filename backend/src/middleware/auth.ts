@@ -38,8 +38,8 @@ export function requireRole(...allowedRoles: UserRole[]) {
   };
 }
 
-export function requireBuyerProfileOwnership(
-  resolveTargetUserId: (req: Request) => Promise<string | null>,
+export function requireOwnership(
+  resolveOwnerId: (req: Request) => Promise<string | null>,
 ) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
@@ -50,12 +50,12 @@ export function requireBuyerProfileOwnership(
       if (user.role === 'SUPER_ADMIN') {
         return next();
       }
-      const targetUserId = await resolveTargetUserId(req);
-      if (!targetUserId) {
-        return next(ApiError.notFound('Buyer account not found'));
+      const ownerId = await resolveOwnerId(req);
+      if (!ownerId) {
+        return next(ApiError.notFound('Requested resource was not found'));
       }
-      if (targetUserId !== user.id) {
-        return next(ApiError.forbidden('You can only access or update your own buyer profile'));
+      if (ownerId !== user.id) {
+        return next(ApiError.forbidden('You do not have ownership access to this resource'));
       }
       next();
     } catch (err) {
@@ -63,3 +63,5 @@ export function requireBuyerProfileOwnership(
     }
   };
 }
+
+export const requireBuyerProfileOwnership = requireOwnership;

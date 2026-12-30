@@ -126,17 +126,45 @@ export const BuilderUnitInventoryPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
   const { projects, projectUnits, bookProjectUnit } = usePropertyStore();
   const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id ?? '');
-  const units = projectUnits.filter((u) => u.projectId === selectedProjectId);
+  const [towerFilter, setTowerFilter] = useState('ALL');
+  const [floorFilter, setFloorFilter] = useState('ALL');
+
+  const projectUnitList = projectUnits.filter((u) => u.projectId === selectedProjectId);
+  const towers = Array.from(new Set(projectUnitList.map((u) => u.tower)));
+  const floors = Array.from(new Set(projectUnitList.map((u) => u.floor))).sort((a, b) => a - b);
+  const units = projectUnitList.filter(
+    (u) =>
+      (towerFilter === 'ALL' || u.tower === towerFilter) &&
+      (floorFilter === 'ALL' || String(u.floor) === floorFilter),
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tower & Unit Availability Matrix"
-        subtitle="Inspect available, reserved, booked, and sold units across towers."
+        title="Tower, Block & Floor Unit Matrix"
+        subtitle="Filter apartment inventory by project, tower, and floor; reserve or book units."
         actions={
-          <Select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-64">
-            {projects.slice(0, 6).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
+          <div className="flex flex-wrap gap-2">
+            <Select
+              value={selectedProjectId}
+              onChange={(e) => {
+                setSelectedProjectId(e.target.value);
+                setTowerFilter('ALL');
+                setFloorFilter('ALL');
+              }}
+              className="w-56"
+            >
+              {projects.slice(0, 6).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+            <Select value={towerFilter} onChange={(e) => setTowerFilter(e.target.value)} className="w-32">
+              <option value="ALL">All Towers</option>
+              {towers.map((t) => <option key={t} value={t}>{t}</option>)}
+            </Select>
+            <Select value={floorFilter} onChange={(e) => setFloorFilter(e.target.value)} className="w-32">
+              <option value="ALL">All Floors</option>
+              {floors.map((f) => <option key={f} value={String(f)}>Floor {f}</option>)}
+            </Select>
+          </div>
         }
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -146,7 +174,9 @@ export const BuilderUnitInventoryPage: React.FC = () => {
               <span className="font-bold">{u.unitNumber}</span>
               <StatusBadge status={u.status} />
             </div>
-            <p className="text-xs text-slate-500">{u.tower} &bull; Floor {u.floor} &bull; {u.configuration}</p>
+            <p className="text-xs text-slate-500">
+              {u.tower} &bull; {u.block} &bull; Floor {u.floor} &bull; {u.configuration}
+            </p>
             <p className="text-sm font-bold text-[#059669]">{formatINR(u.price)}</p>
             {u.status === 'AVAILABLE' && (
               <Button

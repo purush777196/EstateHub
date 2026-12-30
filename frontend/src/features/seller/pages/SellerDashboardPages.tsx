@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import {
   Building2,
+  Edit3,
   Eye,
   Handshake,
   IndianRupee,
   Plus,
   Send,
+  Star,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader, SafeImage } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
-import { Button, Card, ConfirmDialog, Input, Modal, Select, StatusBadge } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog, Input, Modal, Select, StatusBadge } from '@/components/ui';
 import { CATEGORY_LABELS, SUPPORTED_CITIES } from '@/constants';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { useAuthStore } from '@/store/authStore';
@@ -65,8 +67,12 @@ export const SellerOverviewPage: React.FC = () => {
 
 export const SellerListingsPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, createProperty, transitionListingStatus, deleteDraftProperty } = usePropertyStore();
+  const { properties, createProperty, updateProperty, transitionListingStatus, deleteDraftProperty } = usePropertyStore();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editLocality, setEditLocality] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [city, setCity] = useState('Vijayawada');
@@ -160,6 +166,18 @@ export const SellerListingsPage: React.FC = () => {
               const id = String(r.id);
               return (
                 <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setEditId(id);
+                      setEditTitle(String(r.title));
+                      setEditPrice(String(r.price));
+                      setEditLocality(String(r.locality));
+                    }}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
+                  </Button>
                   {status === 'DRAFT' && (
                     <>
                       <Button
@@ -260,6 +278,33 @@ export const SellerListingsPage: React.FC = () => {
         </form>
       </Modal>
 
+      <Modal open={Boolean(editId)} onClose={() => setEditId(null)} title="Edit Property Listing">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editId || !editTitle.trim() || Number(editPrice) <= 0) {
+              toast.error('Please enter valid property details.');
+              return;
+            }
+            const res = updateProperty(editId, {
+              title: editTitle.trim(),
+              price: Number(editPrice),
+              locality: editLocality.trim(),
+            });
+            if (res.ok) {
+              toast.success('Listing updated successfully.');
+              setEditId(null);
+            }
+          }}
+          className="space-y-3"
+        >
+          <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder="Title *" />
+          <Input value={editLocality} onChange={(e) => setEditLocality(e.target.value)} placeholder="Locality *" />
+          <Input type="number" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder="Price (INR) *" />
+          <Button type="submit" variant="secondary" className="w-full">Save Listing Edits</Button>
+        </form>
+      </Modal>
+
       <ConfirmDialog
         open={Boolean(deleteId)}
         title="Delete Draft Listing?"
@@ -285,13 +330,15 @@ export const SellerMediaPricingPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState(properties[0]?.id ?? '');
   const prop = properties.find((p) => p.id === selectedId) ?? properties[0];
   const [newPrice, setNewPrice] = useState(String(prop?.price ?? 0));
+  const [discountPct, setDiscountPct] = useState('5');
+  const [newImageUrl, setNewImageUrl] = useState('');
   const [tourUrl, setTourUrl] = useState(prop?.virtualTourUrl ?? '');
 
   if (!prop) return null;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Property Media & Pricing Management" subtitle="Update asking price, negotiability, cover media, and virtual tour URL." />
+      <PageHeader title="Property Media & Pricing Management" subtitle="Manage cover image, gallery order, discounts, price history, and virtual tour URL." />
       <Card className="space-y-4">
         <Select
           value={prop.id}
@@ -311,18 +358,74 @@ export const SellerMediaPricingPage: React.FC = () => {
 
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">
-            <h3 className="text-sm font-bold">Gallery &amp; Floor Plan Preview</h3>
+            <h3 className="text-sm font-bold">Gallery Cover Selection &amp; Floor Plan</h3>
             <div className="grid grid-cols-3 gap-2">
               {prop.images.map((img, i) => (
-                <SafeImage key={img + i} src={img} alt="Media" className="h-24 w-full rounded-xl object-cover" />
+                <div key={img + i} className="space-y-1">
+                  <SafeImage src={img} alt="Media" className="h-24 w-full rounded-xl object-cover" />
+                  <Button
+                    size="sm"
+                    variant={i === 0 ? 'secondary' : 'outline'}
+                    className="w-full px-1 py-1 text-[10px]"
+                    onClick={() => {
+                      const reordered = [img, ...prop.images.filter((_, idx) => idx !== i)];
+                      updateProperty(prop.id, { images: reordered });
+                      toast.success('Updated cover image.');
+                    }}
+                  >
+                    <Star className="h-3 w-3" /> {i === 0 ? 'Cover' : 'Set Cover'}
+                  </Button>
+                </div>
               ))}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Add image URL..."
+                value={newImageUrl}
+                onChange={(e) => setNewImageUrl(e.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (!newImageUrl.trim()) return;
+                  updateProperty(prop.id, { images: [...prop.images, newImageUrl.trim()] });
+                  setNewImageUrl('');
+                  toast.success('Image added to listing gallery.');
+                }}
+              >
+                Add
+              </Button>
             </div>
             <img src={prop.floorPlanUrl} alt="Floor plan" className="h-44 w-full rounded-xl border object-contain" />
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-sm font-bold">Pricing &amp; Virtual Tour</h3>
+            <h3 className="text-sm font-bold">Pricing, Discount &amp; Virtual Tour</h3>
             <Input type="number" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={0}
+                max={40}
+                value={discountPct}
+                onChange={(e) => setDiscountPct(e.target.value)}
+                className="w-24"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const discounted = Math.round(prop.price * (1 - (Number(discountPct) || 0) / 100));
+                  setNewPrice(String(discounted));
+                  updateProperty(prop.id, { price: discounted });
+                  toast.success(`Applied ${discountPct}% discount to asking price.`);
+                }}
+              >
+                Apply % Discount
+              </Button>
+              <Badge variant="gold">Save to log history</Badge>
+            </div>
             <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="Virtual tour URL" />
             <div className="flex flex-wrap gap-2">
               <Button
