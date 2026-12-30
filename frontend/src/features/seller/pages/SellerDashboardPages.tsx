@@ -5,7 +5,6 @@ import {
   Eye,
   Handshake,
   IndianRupee,
-  Plus,
   Send,
   Star,
   Trash2,
@@ -14,11 +13,12 @@ import { toast } from 'sonner';
 import { PageHeader, SafeImage } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, ConfirmDialog, Input, Modal, Select, StatusBadge } from '@/components/ui';
-import { CATEGORY_LABELS, SUPPORTED_CITIES } from '@/constants';
+import { ENV_CONFIG } from '@/services/apiClient';
+import CreateProperty, { useSellerListings } from './CreateProperty';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
-import type { ListingIntent, PropertyCategory } from '@/types';
+import type { ListingIntent } from '@/types';
 import { formatINR } from '@/utils';
 
 export const SellerOverviewPage: React.FC = () => {
@@ -67,90 +67,32 @@ export const SellerOverviewPage: React.FC = () => {
 
 export const SellerListingsPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, createProperty, updateProperty, transitionListingStatus, deleteDraftProperty } = usePropertyStore();
-  const [createOpen, setCreateOpen] = useState(false);
+  return <SellerListings key={currentUser?.id} />;
+};
+
+function SellerListings() {
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const { updateProperty, transitionListingStatus, deleteDraftProperty } = usePropertyStore();
+  const { rows, loading, failed, retry, prepend, transition } = useSellerListings();
   const [editId, setEditId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editLocality, setEditLocality] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [city, setCity] = useState('Vijayawada');
-  const [locality, setLocality] = useState('Benz Circle');
-  const [category, setCategory] = useState<PropertyCategory>('APARTMENT');
-  const [intent, setIntent] = useState<ListingIntent>('BUY');
-  const [price, setPrice] = useState('7200000');
-  const [saveAsDraft, setSaveAsDraft] = useState(true);
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || Number(price) <= 0) {
-      toast.error('Enter a valid property title and price.');
-      return;
-    }
-    const cityObj = SUPPORTED_CITIES.find((c) => c.city === city) ?? SUPPORTED_CITIES[0];
-    const res = createProperty(
-      {
-        title: title.trim(),
-        description: `Seller created demo listing in ${locality}, ${city}.`,
-        intent,
-        category,
-        price: Number(price),
-        negotiable: true,
-        city,
-        locality,
-        address: `${locality}, ${city}, ${cityObj.state}`,
-        lat: cityObj.lat,
-        lng: cityObj.lng,
-        builtUpArea: 1550,
-        carpetArea: 1240,
-        areaUnit: 'SQ_FT',
-        bedrooms: 3,
-        bathrooms: 2,
-        balconies: 2,
-        floorNumber: 4,
-        totalFloors: 12,
-        parkingSpaces: 1,
-        furnishing: 'SEMI_FURNISHED',
-        constructionStatus: 'READY_TO_MOVE',
-        propertyAgeYears: 1,
-        facing: 'East',
-        amenities: ['24x7 Security', 'Covered Parking', 'Power Backup'],
-        nearbyAmenities: [{ name: `${locality} Market`, distance: '0.8 km', type: 'Shopping' }],
-        images: ['/images/property-fallback.svg'],
-        floorPlanUrl: '/images/floorplan-fallback.svg',
-        ownerId: currentUser?.id ?? 'seller-001',
-        ownerName: currentUser?.name ?? 'Demo Seller',
-        reraNumber: `RERA-${city.slice(0, 3).toUpperCase()}-2026-SLR`,
-        verificationStatus: 'PENDING',
-        listingStatus: saveAsDraft ? 'DRAFT' : 'PENDING_APPROVAL',
-        isFeatured: false,
-        isLuxury: Number(price) >= 15000000,
-        isTrending: false,
-      },
-      !saveAsDraft,
-    );
-    if (res.ok) {
-      toast.success(res.message);
-      setCreateOpen(false);
-      setTitle('');
-    }
-  };
+  if (loading) return <p role="status">Loading properties…</p>;
+  if (failed) return <Button onClick={retry}>Retry loading properties</Button>;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Property Listing Management"
         subtitle="Lifecycle: DRAFT -> PENDING_APPROVAL -> APPROVED -> PUBLISHED"
-        actions={
-          <Button variant="secondary" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" /> Create Listing
-          </Button>
-        }
+        actions={<CreateProperty prepend={prepend} />}
       />
 
       <DataTable
-        data={properties as unknown as Record<string, unknown>[]}
+        data={rows as unknown as Record<string, unknown>[]}
         exportFilename="seller-listings"
         columns={[
           { key: 'title', header: 'Property Title', sortable: true },
@@ -164,6 +106,14 @@ export const SellerListingsPage: React.FC = () => {
             render: (r) => {
               const status = String(r.listingStatus);
               const id = String(r.id);
+              if (!ENV_CONFIG.useMockApi) {
+                const action = ({
+                  DRAFT: ['Submit', 'PENDING_APPROVAL'],
+                  APPROVED: ['Publish', 'PUBLISHED'],
+                  PUBLISHED: ['Archive', 'ARCHIVED'],
+                } as Record<string, string[]>)[status];
+                return action ? <Button size="sm" onClick={() => transition(id, action[1])}>{action[0]}</Button> : '—';
+              }
               return (
                 <div className="flex flex-wrap gap-1.5">
                   <Button
@@ -244,40 +194,6 @@ export const SellerListingsPage: React.FC = () => {
         ]}
       />
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create New Property Listing">
-        <form onSubmit={handleCreate} className="space-y-3">
-          <Input placeholder="Property Title *" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <div className="grid grid-cols-2 gap-3">
-            <Select value={intent} onChange={(e) => setIntent(e.target.value as ListingIntent)}>
-              <option value="BUY">BUY</option>
-              <option value="RENT">RENT</option>
-              <option value="COMMERCIAL">COMMERCIAL</option>
-            </Select>
-            <Select value={category} onChange={(e) => setCategory(e.target.value as PropertyCategory)}>
-              {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Select value={city} onChange={(e) => setCity(e.target.value)}>
-              {SUPPORTED_CITIES.map((c) => (
-                <option key={c.city} value={c.city}>{c.city}</option>
-              ))}
-            </Select>
-            <Input value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Locality" />
-          </div>
-          <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price (INR)" />
-          <label className="flex items-center gap-2 text-xs font-medium">
-            <input type="checkbox" checked={saveAsDraft} onChange={(e) => setSaveAsDraft(e.target.checked)} />
-            Save as Draft first (uncheck to submit immediately for Verification)
-          </label>
-          <Button type="submit" variant="secondary" className="w-full">
-            Save Listing
-          </Button>
-        </form>
-      </Modal>
-
       <Modal open={Boolean(editId)} onClose={() => setEditId(null)} title="Edit Property Listing">
         <form
           onSubmit={(e) => {
@@ -323,7 +239,7 @@ export const SellerListingsPage: React.FC = () => {
       />
     </div>
   );
-};
+}
 
 export const SellerMediaPricingPage: React.FC = () => {
   const { properties, updateProperty } = usePropertyStore();

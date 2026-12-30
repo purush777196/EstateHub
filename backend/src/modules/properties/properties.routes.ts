@@ -71,7 +71,7 @@ propertiesRouter.get('/', async (req, res, next) => {
     const { page, limit, skip } = parsePagination(req.query);
     const where = {
       archivedAt: null,
-      status: (req.query.status as PropertyStatus) || PropertyStatus.PUBLISHED,
+      status: PropertyStatus.PUBLISHED,
       ...(req.query.category ? { category: req.query.category as PropertyCategory } : {}),
       ...(req.query.listingType ? { listingType: req.query.listingType as PropertyListingType } : {}),
     };
@@ -96,7 +96,7 @@ propertiesRouter.get('/', async (req, res, next) => {
 propertiesRouter.get('/:id', async (req, res, next) => {
   try {
     const item = await prisma.property.findUnique({
-      where: { id: String(req.params.id) },
+      where: { id: String(req.params.id), status: 'PUBLISHED', archivedAt: null },
       include: { location: true, images: true, amenities: { include: { amenity: true } } },
     });
     if (!item) throw ApiError.notFound('Property not found');
@@ -146,8 +146,19 @@ propertiesRouter.patch(
   async (req: Request, res, next) => {
     try {
       const body = req.body as z.infer<typeof statusSchema>;
+      const user = (req as RequestWithMeta).user!;
+      const transitions: Partial<Record<PropertyStatus, PropertyStatus>> = {
+        PENDING_APPROVAL: 'DRAFT', PUBLISHED: 'APPROVED', ARCHIVED: 'PUBLISHED',
+      };
+      const previous = transitions[body.status];
+      if (user.role !== 'SUPER_ADMIN' && !previous) {
+        throw ApiError.forbidden('Only administrators can set this status');
+      }
       const updated = await prisma.property.update({
-        where: { id: String(req.params.id) },
+        where: {
+          id: String(req.params.id),
+          ...(user.role === 'SUPER_ADMIN' ? {} : { ownerId: user.id, status: previous, archivedAt: null }),
+        },
         data: { status: body.status },
       });
       return sendSuccess(res, updated, 'Property status updated');
