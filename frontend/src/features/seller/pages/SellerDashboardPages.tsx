@@ -4,7 +4,6 @@ import {
   Eye,
   Handshake,
   IndianRupee,
-  Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -246,53 +245,7 @@ function DemoMedia({ ownerId, initial }: { ownerId?: string; initial: string }) 
   );
 }
 
-export const SellerEnquiriesPage: React.FC = () => {
-  const { enquiries, respondToEnquiry } = usePropertyStore();
-  const [replyText, setReplyText] = useState<Record<string, string>>({});
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Buyer Enquiries" subtitle="Respond directly to prospective buyers; Buyer Dashboard updates immediately." />
-      <DataTable
-        data={enquiries as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'buyerName', header: 'Buyer', sortable: true },
-          { key: 'propertyTitle', header: 'Property', sortable: true },
-          { key: 'message', header: 'Enquiry' },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'reply',
-            header: 'Send Response',
-            render: (r) => {
-              const id = String(r.id);
-              return (
-                <div className="flex gap-1.5">
-                  <Input
-                    placeholder="Type reply..."
-                    value={replyText[id] ?? ''}
-                    onChange={(e) => setReplyText((s) => ({ ...s, [id]: e.target.value }))}
-                    className="h-8 min-w-[160px] text-xs"
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      const msg = replyText[id]?.trim() || 'Thank you for your interest. Let us schedule a tour.';
-                      const res = respondToEnquiry(id, msg);
-                      if (res.ok) toast.success(res.message);
-                    }}
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              );
-            },
-          },
-        ]}
-      />
-    </div>
-  );
-};
+export { default as SellerEnquiriesPage } from './SellerEnquiries';
 
 export const SellerOffersPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);

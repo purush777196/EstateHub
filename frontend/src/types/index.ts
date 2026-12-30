@@ -177,6 +177,8 @@ export interface PropertyEnquiry {
   recipientName: string;
   message: string;
   response?: string;
+  subject?: string;
+  responses?: { id: string; message: string; createdAt: string }[];
   status: EnquiryStatus;
   createdAt: string;
   updatedAt: string;

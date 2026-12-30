@@ -204,7 +204,8 @@ export const BuyerEnquiries: React.FC = () => {
 
                 {selectedEnquiry.responses.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-800">
-                    No responses yet. Awaiting reply from {selectedEnquiry.recipientName}.
+                    {selectedEnquiry.status === 'CLOSED' ? 'This enquiry was closed without a reply.'
+                      : `No responses yet. Awaiting reply from ${selectedEnquiry.recipientName}.`}
                   </p>
                 ) : (
                   <div className="space-y-2">

@@ -119,6 +119,7 @@ interface PropertyStoreState {
 
   // Enquiries (Workflow 1)
   createEnquiry: (payload: {
+    subject?: string;
     propertyId: string;
     buyerId: string;
     buyerName: string;
@@ -126,6 +127,7 @@ interface PropertyStoreState {
     message: string;
   }) => ActionResult<PropertyEnquiry>;
   respondToEnquiry: (id: string, response: string) => ActionResult<PropertyEnquiry>;
+  closeEnquiry: (id: string) => ActionResult<PropertyEnquiry>;
 
   // Visits (Workflow 2)
   scheduleVisit: (payload: {
@@ -457,19 +459,20 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
       properties: s.properties.map((p) => (p.id === id ? { ...p, isFeatured: featured } : p)),
     })),
 
-  createEnquiry: ({ propertyId, buyerId, buyerName, buyerEmail, message }) => {
+  createEnquiry: ({ propertyId, buyerId, buyerName, buyerEmail, message, subject }) => {
     const prop = get().properties.find((p) => p.id === propertyId);
     if (!prop) return { ok: false, message: 'Property not found.' };
     const now = new Date().toISOString();
     const enquiry: PropertyEnquiry = {
-      id: `enq-${Date.now()}`,
+      id: 'enq-' + crypto.randomUUID(),
+      subject,
       propertyId,
       propertyTitle: prop.title,
       buyerId,
       buyerName,
       buyerEmail,
-      recipientId: prop.ownerId,
-      recipientName: prop.ownerName,
+      recipientId: prop.agentId ?? prop.ownerId,
+      recipientName: prop.agentName ?? prop.ownerName,
       message,
       status: 'NEW',
       createdAt: now,
@@ -488,11 +491,17 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
   respondToEnquiry: (id, response) => {
     const target = get().enquiries.find((e) => e.id === id);
     if (!target) return { ok: false, message: 'Enquiry not found.' };
+    if (target.status === 'CLOSED') return { ok: false, message: 'This enquiry is closed.' };
+    if (!response.trim() || response.trim().length > 2000) return { ok: false, message: 'Enter a reply of 1–2000 characters.' };
+    const now = new Date().toISOString();
+    const prior = target.responses ?? (target.response
+      ? [{ id: 'reply-' + id, message: target.response, createdAt: target.updatedAt }] : []);
     const updated: PropertyEnquiry = {
       ...target,
-      response,
+      response: response.trim(),
+      responses: [...prior, { id: crypto.randomUUID(), message: response.trim(), createdAt: now }],
       status: 'RESPONDED',
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
     set((s) => ({ enquiries: s.enquiries.map((e) => (e.id === id ? updated : e)) }));
     useNotificationStore.getState().addNotification({
@@ -502,6 +511,18 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
       link: '/buyer/enquiries',
     });
     return { ok: true, message: 'Response sent.', data: updated };
+  },
+
+  closeEnquiry: (id) => {
+    const target = get().enquiries.find(e => e.id === id);
+    if (!target || target.status === 'CLOSED') return { ok: false, message: 'Enquiry unavailable or already closed.' };
+    const updated: PropertyEnquiry = {
+      ...target, status: 'CLOSED', updatedAt: new Date().toISOString(),
+      responses: target.responses ?? (target.response
+        ? [{ id: 'reply-' + id, message: target.response, createdAt: target.updatedAt }] : []),
+    };
+    set(s => ({ enquiries: s.enquiries.map(e => e.id === id ? updated : e) }));
+    return { ok: true, message: 'Enquiry closed.', data: updated };
   },
 
   scheduleVisit: ({ propertyId, buyerId, buyerName, scheduledDate, timeSlot, visitType, notes }) => {
