@@ -22,6 +22,7 @@ import { PropertyCard } from '@/components/property';
 import { PropertyMap } from '@/components/property/PropertyMap';
 import { Badge, Button, Card, ErrorState, Input, Modal, Textarea } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
+import { viewHistoryService } from '@/features/buyer/services/viewHistory.service';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -37,7 +38,6 @@ export const PropertyDetailsPage: React.FC = () => {
     recentlyViewedIds,
     toggleSavedProperty,
     toggleCompareProperty,
-    addRecentlyViewed,
   } = usePreferenceStore();
 
   const property = properties.find((p) => p.id === id);
@@ -55,11 +55,11 @@ export const PropertyDetailsPage: React.FC = () => {
 
   useEffect(() => {
     if (propertyId && propertyPrice !== undefined) {
-      addRecentlyViewed(propertyId);
+      void viewHistoryService.recordView(propertyId);
       setOfferAmount(Math.round(propertyPrice * 0.95));
       setActiveImage(0);
     }
-  }, [propertyId, propertyPrice, addRecentlyViewed]);
+  }, [propertyId, propertyPrice]);
 
   if (!property) {
     return (

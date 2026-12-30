@@ -9,6 +9,7 @@ import type { RequestWithMeta } from '../../types/index.js';
 import { buyerProfileController } from './buyer.controller.js';
 import { updateBuyerProfileSchema } from './buyer.schema.js';
 import favouritesRouter from './favourites.routes.js';
+import viewHistoryRouter from './viewHistory.routes.js';
 
 const buyerRouter = Router();
 
@@ -28,5 +29,6 @@ buyerRouter.put(
 );
 
 buyerRouter.use('/favourites', favouritesRouter);
+buyerRouter.use('/view-history', viewHistoryRouter);
 
 export default buyerRouter;

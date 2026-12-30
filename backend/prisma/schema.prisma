@@ -81,6 +81,7 @@ model User {
   notifications   Notification[]
   auditLogs       AuditLog[]
   favourites      BuyerFavourite[]
+  viewHistory     PropertyViewHistory[]
 
   @@index([role, status])
   @@map("users")
@@ -171,6 +172,7 @@ model Property {
   images       PropertyImage[]
   amenities    PropertyAmenity[]
   favouritedBy BuyerFavourite[]
+  viewHistory  PropertyViewHistory[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -271,4 +273,19 @@ model BuyerFavourite {
   @@index([userId])
   @@index([propertyId])
   @@map("buyer_favourites")
+}
+
+model PropertyViewHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  viewedAt   DateTime @default(now()) @map("viewed_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@index([propertyId])
+  @@map("property_view_history")
 }
