@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BUYER
+  SELLER
+  TENANT
+  PROPERTY_OWNER
+  AGENT
+  BUILDER
+  VERIFICATION_OFFICER
+  FINANCE_MANAGER
+  LEGAL_OFFICER
+  MARKETING_MANAGER
+  ANALYTICS_MANAGER
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PUBLISHED
+  SOLD
+  RENTED
+  ARCHIVED
+}
+
+enum PropertyListingType {
+  SALE
+  RENT
+}
+
+enum PropertyCategory {
+  APARTMENT
+  VILLA
+  INDEPENDENT_HOUSE
+  RESIDENTIAL_PLOT
+  AGRICULTURAL_LAND
+  COMMERCIAL
+  OFFICE
+  WAREHOUSE
+}
+
+model User {
+  id            String        @id @default(uuid()) @db.Uuid
+  email         String        @unique @db.VarChar(255)
+  phone         String?       @unique @db.VarChar(30)
+  passwordHash  String?       @map("password_hash") @db.VarChar(255)
+  role          UserRole      @default(BUYER)
+  status        AccountStatus @default(ACTIVE)
+  emailVerified Boolean       @default(false) @map("email_verified")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  archivedAt    DateTime?     @map("archived_at")
+
+  profile   UserProfile?
+  auditLogs AuditLog[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model UserProfile {
+  id                    String            @id @default(uuid()) @db.Uuid
+  userId                String            @unique @map("user_id") @db.Uuid
+  fullName              String            @map("full_name") @db.VarChar(150)
+  avatarUrl             String?           @map("avatar_url") @db.VarChar(500)
+  bio                   String?           @db.Text
+  city                  String?           @db.VarChar(100)
+  state                 String?           @db.VarChar(100)
+  address               String?           @db.Text
+  companyName           String?           @map("company_name") @db.VarChar(180)
+  reraId                String?           @map("rera_id") @db.VarChar(100)
+  preferredPropertyType PropertyCategory? @map("preferred_property_type")
+  preferredLocation     String?           @map("preferred_location") @db.VarChar(150)
+  budgetMin             Decimal?          @map("budget_min") @db.Decimal(15, 2)
+  budgetMax             Decimal?          @map("budget_max") @db.Decimal(15, 2)
+  preferredBedrooms     Int?              @map("preferred_bedrooms")
+  preferredFurnishing   String?           @map("preferred_furnishing") @db.VarChar(50)
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  actorId    String?   @map("actor_id") @db.Uuid
+  actorRole  UserRole? @map("actor_role")
+  action     String    @db.VarChar(120)
+  entityType String    @map("entity_type") @db.VarChar(80)
+  entityId   String    @map("entity_id") @db.VarChar(120)
+  requestId  String?   @map("request_id") @db.VarChar(100)
+  ipAddress  String?   @map("ip_address") @db.VarChar(64)
+  metadata   Json?
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

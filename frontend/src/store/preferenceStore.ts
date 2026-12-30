@@ -1,18 +1,29 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { FurnishingType, PropertyCategory } from '@/types';
 
-interface PreferenceState {
+export interface BuyerProfilePreferences {
+  address: string;
+  preferredPropertyType: PropertyCategory | 'ALL';
+  preferredLocation: string;
+  budgetMin: number;
+  budgetMax: number;
+  preferredBedrooms: number;
+  preferredFurnishing: FurnishingType | 'ANY';
+}
+
+interface PreferenceState extends BuyerProfilePreferences {
   savedPropertyIds: string[];
   comparePropertyIds: string[];
   recentlyViewedIds: string[];
   preferredCities: string[];
-  budgetMax: number;
   toggleSavedProperty: (id: string) => boolean;
   toggleCompareProperty: (id: string) => { added: boolean; limitReached: boolean };
   removeCompareProperty: (id: string) => void;
   clearCompare: () => void;
   addRecentlyViewed: (id: string) => void;
   setPreferences: (cities: string[], budgetMax: number) => void;
+  setBuyerProfilePreferences: (prefs: BuyerProfilePreferences) => void;
 }
 
 export const usePreferenceStore = create<PreferenceState>()(
@@ -22,7 +33,13 @@ export const usePreferenceStore = create<PreferenceState>()(
       comparePropertyIds: ['prop-001', 'prop-003'],
       recentlyViewedIds: ['prop-001', 'prop-002', 'prop-004'],
       preferredCities: ['Vijayawada', 'Hyderabad', 'Bengaluru'],
+      address: '14-2-45, Benz Circle, Vijayawada, AP',
+      preferredPropertyType: 'APARTMENT',
+      preferredLocation: 'Vijayawada',
+      budgetMin: 4000000,
       budgetMax: 20000000,
+      preferredBedrooms: 3,
+      preferredFurnishing: 'SEMI_FURNISHED',
 
       toggleSavedProperty: (id) => {
         const exists = get().savedPropertyIds.includes(id);
@@ -58,6 +75,14 @@ export const usePreferenceStore = create<PreferenceState>()(
         })),
 
       setPreferences: (preferredCities, budgetMax) => set({ preferredCities, budgetMax }),
+
+      setBuyerProfilePreferences: (prefs) =>
+        set((s) => ({
+          ...prefs,
+          preferredCities: prefs.preferredLocation
+            ? Array.from(new Set([prefs.preferredLocation, ...s.preferredCities])).slice(0, 5)
+            : s.preferredCities,
+        })),
     }),
     {
       name: 'estatehub-preferences',
