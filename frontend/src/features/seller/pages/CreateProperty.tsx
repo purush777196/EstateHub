@@ -12,12 +12,15 @@ import type { PropertyInput } from './propertyValidation';
 
 const endpoint = '/seller/properties';
 
-interface Listing {
+export interface Listing extends Omit<PropertyInput, 'price' | 'builtUpArea' | 'amenities' | 'city' | 'state' | 'pincode' | 'furnishing'> {
   id: string;
   title: string;
   price: string;
   listingType: 'SALE' | 'RENT';
-  location: { city: string };
+  builtUpArea: string;
+  furnishing: string | null;
+  location: { city: string; state: string; pincode: string | null };
+  amenities: { amenity: { name: string } }[];
   status: string;
   isVerified: boolean;
 }
@@ -79,6 +82,8 @@ export function useSellerListings() {
   }
 
   return {
+    remote,
+    replace: (saved: Listing) => setRemote(items => items.map(item => item.id === saved.id ? saved : item)),
     rows, loading, failed, transition, retry: () => setAttempt(n => n + 1),
     prepend: (draft: Listing) => setRemote(items => [draft, ...items]),
   };
