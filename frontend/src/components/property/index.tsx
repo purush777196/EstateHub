@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeftRight,
   Bath,
   BedDouble,
   Building2,
@@ -12,16 +11,15 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { SafeImage } from '@/components/common';
 import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
+import { CompareButton } from '@/features/buyer/components/CompareButton';
 import { FavouriteButton } from '@/features/buyer/components/FavouriteButton';
 import {
   CATEGORY_LABELS,
   SUPPORTED_CITIES,
   type PropertyFilterState,
 } from '@/constants';
-import { usePreferenceStore } from '@/store/preferenceStore';
 import type { BuilderProject, DemoUser, ListingIntent, Property, PropertyCategory } from '@/types';
 import { formatArea, formatINR } from '@/utils';
 
@@ -29,19 +27,6 @@ export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> =
   property,
   compact = false,
 }) => {
-  const { comparePropertyIds, toggleCompareProperty } = usePreferenceStore();
-  const isCompared = comparePropertyIds.includes(property.id);
-
-  const handleCompare = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const res = toggleCompareProperty(property.id);
-    if (res.limitReached) {
-      toast.error('You can compare up to 4 properties at a time.');
-    } else {
-      toast.success(res.added ? 'Added to comparison list' : 'Removed from comparison list');
-    }
-  };
-
   return (
     <Card className="group flex flex-col overflow-hidden p-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-luxury">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
@@ -69,18 +54,7 @@ export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> =
         </div>
         <div className="absolute top-3 right-3 flex gap-1.5">
           <FavouriteButton propertyId={property.id} />
-          <button
-            type="button"
-            onClick={handleCompare}
-            aria-label="Compare property"
-            className={`rounded-full p-2 backdrop-blur-md transition ${
-              isCompared
-                ? 'bg-[#D4AF37] text-[#0F172A]'
-                : 'bg-slate-900/60 text-white hover:bg-slate-900/80'
-            }`}
-          >
-            <ArrowLeftRight className="h-4 w-4" />
-          </button>
+          <CompareButton propertyId={property.id} />
         </div>
         <div className="absolute right-3 bottom-3 rounded-xl bg-slate-950/80 px-3 py-1.5 text-sm font-bold text-white backdrop-blur-md">
           {formatINR(property.price, property.intent)}

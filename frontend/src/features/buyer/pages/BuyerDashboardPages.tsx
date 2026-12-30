@@ -20,8 +20,8 @@ import { Badge, Button, Card, Input, Modal, ProgressBar, Select, StatusBadge, Te
 import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
+import { PropertyComparison } from '@/features/buyer/components/PropertyComparison';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
-import { PropertyComparePage } from '@/pages/public/CompareAndSellPages';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -153,7 +153,7 @@ export const BuyerDiscoverPage: React.FC = () => {
 
 export const BuyerSavedPage: React.FC = () => <BuyerFavourites />;
 
-export const BuyerComparePage: React.FC = () => <PropertyComparePage />;
+export const BuyerComparePage: React.FC = () => <PropertyComparison />;
 
 export const BuyerEnquiriesPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
