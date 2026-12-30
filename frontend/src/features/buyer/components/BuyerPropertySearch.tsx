@@ -2,6 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { PropertyCard } from '@/components/property';
 import { Button, Card, EmptyState, ErrorState, Input, Pagination, Skeleton } from '@/components/ui';
+import { BuyerPropertyFilters } from '@/features/buyer/components/BuyerPropertyFilters';
+import {
+  countActiveBuyerFilters,
+  DEFAULT_BUYER_PROPERTY_FILTERS,
+  type BuyerPropertyFilterValues,
+} from '@/features/buyer/utils/propertyFilterUtils';
 import { propertyService } from '@/services';
 import type { PaginationMeta } from '@/services/apiClient';
 import type { Property } from '@/types';
@@ -9,6 +15,9 @@ import type { Property } from '@/types';
 export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize = 9 }) => {
   const [inputQuery, setInputQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
+  const [filters, setFilters] = useState<BuyerPropertyFilterValues>(
+    DEFAULT_BUYER_PROPERTY_FILTERS,
+  );
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<Property[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -21,11 +30,12 @@ export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize 
   const [error, setError] = useState<string | null>(null);
 
   const runSearch = useCallback(
-    async (q: string, targetPage: number) => {
+    async (q: string, activeFilters: BuyerPropertyFilterValues, targetPage: number) => {
       setLoading(true);
       setError(null);
       const res = await propertyService.searchSaleProperties({
         q,
+        ...activeFilters,
         page: targetPage,
         limit: pageSize,
       });
@@ -49,8 +59,8 @@ export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize 
   );
 
   useEffect(() => {
-    void runSearch(activeQuery, page);
-  }, [activeQuery, page, runSearch]);
+    void runSearch(activeQuery, filters, page);
+  }, [activeQuery, filters, page, runSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +73,25 @@ export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize 
     setPage(1);
     setActiveQuery('');
   };
+
+  const handleApplyFilters = (nextFilters: BuyerPropertyFilterValues) => {
+    setPage(1);
+    setFilters(nextFilters);
+  };
+
+  const handleResetFilters = () => {
+    setPage(1);
+    setFilters(DEFAULT_BUYER_PROPERTY_FILTERS);
+  };
+
+  const handleClearAll = () => {
+    setInputQuery('');
+    setActiveQuery('');
+    setFilters(DEFAULT_BUYER_PROPERTY_FILTERS);
+    setPage(1);
+  };
+
+  const activeFilterCount = countActiveBuyerFilters(filters);
 
   return (
     <div className="space-y-5">
@@ -92,8 +121,18 @@ export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize 
         <p className="mt-2 text-xs text-slate-500">
           Showing {items.length} of {pagination.total} published sale properties
           {activeQuery ? ` matching "${activeQuery}"` : ''}
+          {activeFilterCount > 0
+            ? ` (${activeFilterCount} filter${activeFilterCount === 1 ? '' : 's'} applied)`
+            : ''}
         </p>
       </Card>
+
+      <BuyerPropertyFilters
+        value={filters}
+        onApply={handleApplyFilters}
+        onReset={handleResetFilters}
+        disabled={loading}
+      />
 
       {loading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading search results">
@@ -105,14 +144,14 @@ export const BuyerPropertySearch: React.FC<{ pageSize?: number }> = ({ pageSize 
         <ErrorState
           title="Property Search Unavailable"
           message={error}
-          onRetry={() => void runSearch(activeQuery, page)}
+          onRetry={() => void runSearch(activeQuery, filters, page)}
         />
       ) : items.length === 0 ? (
         <EmptyState
           title="No matching sale properties found"
-          description="Try another property title, city, or locality keyword, or clear your search."
+          description="Try another property title, city, or locality keyword, or clear your search and filters."
           action={
-            <Button variant="secondary" onClick={handleClear}>
+            <Button variant="secondary" onClick={handleClearAll}>
               Clear Search
             </Button>
           }
