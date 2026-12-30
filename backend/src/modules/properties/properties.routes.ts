@@ -15,6 +15,7 @@ import {
 } from './propertyFilterSchema.js';
 
 const propertiesRouter = Router();
+const publicImages = { orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }] };
 
 const createPropertySchema = z.object({
   title: z.string().trim().min(4).max(200),
@@ -51,7 +52,7 @@ propertiesRouter.get(
           take: limit,
           include: {
             location: true,
-            images: true,
+            images: publicImages,
             amenities: { include: { amenity: true } },
           },
           orderBy: { createdAt: 'desc' },
@@ -81,7 +82,7 @@ propertiesRouter.get('/', async (req, res, next) => {
         where,
         skip,
         take: limit,
-        include: { location: true, images: true },
+        include: { location: true, images: publicImages },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.property.count({ where }),
@@ -97,7 +98,7 @@ propertiesRouter.get('/:id', async (req, res, next) => {
   try {
     const item = await prisma.property.findUnique({
       where: { id: String(req.params.id), status: 'PUBLISHED', archivedAt: null },
-      include: { location: true, images: true, amenities: { include: { amenity: true } } },
+      include: { location: true, images: publicImages, amenities: { include: { amenity: true } } },
     });
     if (!item) throw ApiError.notFound('Property not found');
     return sendSuccess(res, item, 'Property retrieved successfully');

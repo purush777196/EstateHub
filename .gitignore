@@ -33,3 +33,5 @@ Thumbs.db
 # Coverage & Test artifacts
 coverage/
 .vitest/
+/backend/uploads/properties/
+/uploads/properties/

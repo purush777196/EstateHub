@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { DemoUser } from '@/types';
 import PropertyCreationForm from './PropertyCreationForm';
+import type { GalleryImage } from './PropertyImageGallery';
 import type { PropertyInput } from './propertyValidation';
 
 const endpoint = '/seller/properties';
@@ -23,6 +24,7 @@ export interface Listing extends Omit<PropertyInput, 'price' | 'builtUpArea' | '
   amenities: { amenity: { name: string } }[];
   status: string;
   isVerified: boolean;
+  images: GalleryImage[];
 }
 
 function saveDemo(input: PropertyInput, user: DemoUser) {

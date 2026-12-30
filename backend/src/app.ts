@@ -11,6 +11,7 @@ import { notFoundHandler } from './middleware/notFound.js';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { attachRequestId, requestLogger } from './middleware/requestLogger.js';
 import apiRouter from './routes/index.js';
+import { imageDirectory, imagePath } from './modules/seller/propertyMedia.storage.js';
 
 export function createApp() {
   const app = express();
@@ -22,6 +23,14 @@ export function createApp() {
   app.use(express.json({ limit: API_CONSTANTS.JSON_BODY_LIMIT }));
   app.use(express.urlencoded({ extended: true, limit: API_CONSTANTS.JSON_BODY_LIMIT }));
   app.use(requestLogger);
+  app.get(imagePath + '/:file', (req, res, next) => {
+    const file = req.params.file;
+    if (typeof file !== 'string' || !/^[a-f0-9-]{36}\.webp$/.test(file)) return next();
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.sendFile(file, { root: imageDirectory }, error => {
+      if (error) next('statusCode' in error && error.statusCode === 404 ? undefined : error);
+    });
+  });
 
   app.use(env.API_PREFIX, apiRateLimiter);
   app.use(`${env.API_PREFIX}/docs`, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
