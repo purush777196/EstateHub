@@ -11,6 +11,7 @@ import { updateBuyerProfileSchema } from './buyer.schema.js';
 import enquiriesRouter from './enquiries.routes.js';
 import favouritesRouter from './favourites.routes.js';
 import offersRouter from './offers.routes.js';
+import purchasesRouter from './purchases.routes.js';
 import viewHistoryRouter from './viewHistory.routes.js';
 import visitsRouter from './visits.routes.js';
 
@@ -36,5 +37,6 @@ buyerRouter.use('/view-history', viewHistoryRouter);
 buyerRouter.use('/enquiries', enquiriesRouter);
 buyerRouter.use('/visits', visitsRouter);
 buyerRouter.use('/offers', offersRouter);
+buyerRouter.use('/purchases', purchasesRouter);
 
 export default buyerRouter;
