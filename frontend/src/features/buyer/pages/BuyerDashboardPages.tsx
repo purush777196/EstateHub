@@ -21,6 +21,7 @@ import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
 import { PropertyComparison } from '@/features/buyer/components/PropertyComparison';
+import { RecentlyViewedProperties } from '@/features/buyer/components/RecentlyViewedProperties';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
@@ -30,14 +31,13 @@ import { formatINR } from '@/utils';
 export const BuyerOverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const currentUser = useAuthStore((s) => s.currentUser);
-  const { savedPropertyIds, recentlyViewedIds } = usePreferenceStore();
+  const { savedPropertyIds } = usePreferenceStore();
   const { properties, enquiries, visits, offers } = usePropertyStore();
 
   const buyerEnquiries = enquiries.slice(0, 6);
   const buyerVisits = visits.slice(0, 6);
   const buyerOffers = offers.slice(0, 6);
   const recommended = properties.filter((p) => p.listingStatus === 'PUBLISHED').slice(0, 3);
-  const recentlyViewed = properties.filter((p) => recentlyViewedIds.includes(p.id)).slice(0, 3);
 
   const priceTrendData = [
     { month: 'Jul', avgPriceLakh: 78 },
@@ -107,16 +107,7 @@ export const BuyerOverviewPage: React.FC = () => {
         </div>
       </div>
 
-      {recentlyViewed.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="font-display text-lg font-bold">Recently Viewed</h3>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {recentlyViewed.map((p) => (
-              <PropertyCard key={p.id} property={p} compact />
-            ))}
-          </div>
-        </div>
-      )}
+      <RecentlyViewedProperties />
     </div>
   );
 };
