@@ -8,6 +8,7 @@ import { validate } from '../../middleware/validate.js';
 import type { RequestWithMeta } from '../../types/index.js';
 import { buyerProfileController } from './buyer.controller.js';
 import { updateBuyerProfileSchema } from './buyer.schema.js';
+import favouritesRouter from './favourites.routes.js';
 
 const buyerRouter = Router();
 
@@ -25,5 +26,7 @@ buyerRouter.put(
   validate({ body: updateBuyerProfileSchema }),
   buyerProfileController.updateProfile,
 );
+
+buyerRouter.use('/favourites', favouritesRouter);
 
 export default buyerRouter;

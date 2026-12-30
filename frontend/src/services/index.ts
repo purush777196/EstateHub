@@ -81,7 +81,7 @@ export interface PropertySearchParams {
   amenities?: string[];
 }
 
-interface BackendPropertyRecord {
+export interface BackendPropertyRecord {
   id: string;
   title: string;
   slug: string;
@@ -127,7 +127,7 @@ function mapBackendCategory(cat: string): PropertyCategory {
   return cat as PropertyCategory;
 }
 
-function mapBackendPropertyToUi(item: BackendPropertyRecord): Property {
+export function mapBackendPropertyToUi(item: BackendPropertyRecord): Property {
   const images = item.images?.map((img) => img.url).filter(Boolean) ?? [];
   return {
     id: item.id,

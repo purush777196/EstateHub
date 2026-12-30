@@ -80,6 +80,7 @@ model User {
   agentProperties Property[]     @relation("PropertyAgent")
   notifications   Notification[]
   auditLogs       AuditLog[]
+  favourites      BuyerFavourite[]
 
   @@index([role, status])
   @@map("users")
@@ -167,8 +168,9 @@ model Property {
   location  Location          @relation(fields: [locationId], references: [id], onDelete: Restrict)
   owner     User              @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   agent     User?             @relation("PropertyAgent", fields: [agentId], references: [id], onDelete: SetNull)
-  images    PropertyImage[]
-  amenities PropertyAmenity[]
+  images       PropertyImage[]
+  amenities    PropertyAmenity[]
+  favouritedBy BuyerFavourite[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -254,4 +256,19 @@ model AuditLog {
   @@index([actorId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model BuyerFavourite {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  propertyId String   @map("property_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+  @@map("buyer_favourites")
 }

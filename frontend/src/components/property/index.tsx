@@ -6,7 +6,6 @@ import {
   BedDouble,
   Building2,
   CheckCircle2,
-  Heart,
   MapPin,
   Maximize2,
   ShieldCheck,
@@ -16,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { SafeImage } from '@/components/common';
 import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
+import { FavouriteButton } from '@/features/buyer/components/FavouriteButton';
 import {
   CATEGORY_LABELS,
   SUPPORTED_CITIES,
@@ -29,16 +29,8 @@ export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> =
   property,
   compact = false,
 }) => {
-  const { savedPropertyIds, comparePropertyIds, toggleSavedProperty, toggleCompareProperty } =
-    usePreferenceStore();
-  const isSaved = savedPropertyIds.includes(property.id);
+  const { comparePropertyIds, toggleCompareProperty } = usePreferenceStore();
   const isCompared = comparePropertyIds.includes(property.id);
-
-  const handleSave = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const added = toggleSavedProperty(property.id);
-    toast.success(added ? 'Property saved to favourites' : 'Removed from saved properties');
-  };
 
   const handleCompare = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -76,18 +68,7 @@ export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> =
           )}
         </div>
         <div className="absolute top-3 right-3 flex gap-1.5">
-          <button
-            type="button"
-            onClick={handleSave}
-            aria-label={isSaved ? 'Remove from saved properties' : 'Save property'}
-            className={`rounded-full p-2 backdrop-blur-md transition ${
-              isSaved
-                ? 'bg-rose-500 text-white'
-                : 'bg-slate-900/60 text-white hover:bg-slate-900/80'
-            }`}
-          >
-            <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-          </button>
+          <FavouriteButton propertyId={property.id} />
           <button
             type="button"
             onClick={handleCompare}
