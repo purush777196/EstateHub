@@ -63,6 +63,12 @@ enum NotificationType {
   ALERT
 }
 
+enum EnquiryStatus {
+  PENDING
+  RESPONDED
+  CLOSED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -82,6 +88,9 @@ model User {
   auditLogs       AuditLog[]
   favourites      BuyerFavourite[]
   viewHistory     PropertyViewHistory[]
+  buyerEnquiries  PropertyEnquiry[]     @relation("BuyerEnquiries")
+  agentEnquiries  PropertyEnquiry[]     @relation("RecipientEnquiries")
+  enquiryReplies  EnquiryResponse[]
 
   @@index([role, status])
   @@map("users")
@@ -173,6 +182,7 @@ model Property {
   amenities    PropertyAmenity[]
   favouritedBy BuyerFavourite[]
   viewHistory  PropertyViewHistory[]
+  enquiries    PropertyEnquiry[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -288,4 +298,40 @@ model PropertyViewHistory {
   @@index([userId, viewedAt(sort: Desc)])
   @@index([propertyId])
   @@map("property_view_history")
+}
+
+model PropertyEnquiry {
+  id          String        @id @default(uuid()) @db.Uuid
+  propertyId  String        @map("property_id") @db.Uuid
+  buyerId     String        @map("buyer_id") @db.Uuid
+  recipientId String        @map("recipient_id") @db.Uuid
+  subject     String        @db.VarChar(180)
+  message     String        @db.Text
+  status      EnquiryStatus @default(PENDING)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  property  Property          @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buyer     User              @relation("BuyerEnquiries", fields: [buyerId], references: [id], onDelete: Cascade)
+  recipient User              @relation("RecipientEnquiries", fields: [recipientId], references: [id], onDelete: Restrict)
+  responses EnquiryResponse[]
+
+  @@index([buyerId, status])
+  @@index([recipientId])
+  @@index([propertyId])
+  @@map("property_enquiries")
+}
+
+model EnquiryResponse {
+  id        String   @id @default(uuid()) @db.Uuid
+  enquiryId String   @map("enquiry_id") @db.Uuid
+  senderId  String   @map("sender_id") @db.Uuid
+  message   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  enquiry PropertyEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sender  User            @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([enquiryId, createdAt])
+  @@map("enquiry_responses")
 }

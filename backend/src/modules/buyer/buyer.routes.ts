@@ -8,6 +8,7 @@ import { validate } from '../../middleware/validate.js';
 import type { RequestWithMeta } from '../../types/index.js';
 import { buyerProfileController } from './buyer.controller.js';
 import { updateBuyerProfileSchema } from './buyer.schema.js';
+import enquiriesRouter from './enquiries.routes.js';
 import favouritesRouter from './favourites.routes.js';
 import viewHistoryRouter from './viewHistory.routes.js';
 
@@ -30,5 +31,6 @@ buyerRouter.put(
 
 buyerRouter.use('/favourites', favouritesRouter);
 buyerRouter.use('/view-history', viewHistoryRouter);
+buyerRouter.use('/enquiries', enquiriesRouter);
 
 export default buyerRouter;
