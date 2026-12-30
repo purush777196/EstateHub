@@ -74,7 +74,7 @@ export function useSellerListings() {
     : remote.map(item => ({
         id: item.id, title: item.title, price: item.price, city: item.location.city,
         intent: item.listingType === 'SALE' ? 'BUY' : 'RENT', listingStatus: item.status,
-        verificationStatus: item.isVerified ? 'VERIFIED' : 'PENDING',
+        verificationStatus: item.status === 'REJECTED' ? 'REJECTED' : item.isVerified ? 'VERIFIED' : 'PENDING',
       }));
 
   async function transition(id: string, status: string) {
@@ -93,7 +93,7 @@ export function useSellerListings() {
   };
 }
 
-export default function CreateProperty({ prepend }: { prepend: (draft: Listing) => void }) {
+export default function CreateProperty({ prepend, onCreated }: { prepend: (draft: Listing) => void; onCreated?: () => void }) {
   const user = useAuthStore(state => state.currentUser);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -113,6 +113,7 @@ export default function CreateProperty({ prepend }: { prepend: (draft: Listing) 
             if (!result.success || !result.data) throw new Error(result.errors?.[0]?.message || result.error || 'Save failed');
             prepend(result.data);
           }
+          onCreated?.();
           toast.success('Property saved as draft');
           setOpen(false);
         } catch (error) {

@@ -2,6 +2,7 @@ import { PropertyCategory, PropertyListingType, PropertyStatus } from '@prisma/c
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
+import { changeApproval } from '../seller/listingApproval.service.js';
 import { requireAuth, requireOwnership, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import type { RequestWithMeta } from '../../types/index.js';
@@ -33,6 +34,7 @@ const createPropertySchema = z.object({
 
 const statusSchema = z.object({
   status: z.nativeEnum(PropertyStatus),
+  reason: z.string().trim().max(1000).optional(),
 });
 
 propertiesRouter.get(
@@ -148,6 +150,18 @@ propertiesRouter.patch(
     try {
       const body = req.body as z.infer<typeof statusSchema>;
       const user = (req as RequestWithMeta).user!;
+      const propertyId = String(req.params.id);
+      const requestId = (req as RequestWithMeta).requestId;
+      if (user.role === 'SELLER' && body.status === 'PENDING_APPROVAL') {
+        const listing = await changeApproval(propertyId, { ownerId: user.id, status: body.status }, requestId);
+        return sendSuccess(res, listing, 'Listing submitted for approval');
+      }
+      if (user.role === 'SUPER_ADMIN' && (body.status === 'APPROVED' || body.status === 'REJECTED')) {
+        const listing = await changeApproval(propertyId, {
+          reviewerId: user.id, status: body.status, reason: body.reason,
+        }, requestId);
+        return sendSuccess(res, listing, 'Review recorded');
+      }
       const transitions: Partial<Record<PropertyStatus, PropertyStatus>> = {
         PENDING_APPROVAL: 'DRAFT', PUBLISHED: 'APPROVED', ARCHIVED: 'PUBLISHED',
       };

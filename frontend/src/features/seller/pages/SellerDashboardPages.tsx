@@ -15,6 +15,8 @@ import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
 import ArchivedProperties from './ArchivedProperties';
+import ListingApproval from './ListingApproval';
+import ApprovalStatusBadge from './ApprovalStatusBadge';
 import PropertyArchiveDialog, { type ArchiveRequest } from './PropertyArchiveDialog';
 import EditProperty from './EditProperty';
 import CreateProperty, { useSellerListings } from './CreateProperty';
@@ -79,8 +81,10 @@ function SellerListings() {
   const { rows, loading, failed, retry, prepend, transition, remote, replace, remove } = useSellerListings();
   const [request, setRequest] = useState<ArchiveRequest>();
   const [archived, setArchived] = useState(false);
+  const [approval, setApproval] = useState('');
   const archivedRows = rows.filter(row => row.listingStatus === 'ARCHIVED');
-  const visible = archived ? archivedRows : rows.filter(row => row.listingStatus !== 'ARCHIVED');
+  const visible = archived ? archivedRows : rows.filter(row =>
+    row.listingStatus !== 'ARCHIVED' && (!approval || row.listingStatus === approval));
 
   if (loading) return <p role="status">Loading properties…</p>;
   if (failed) return <Button onClick={retry}>Retry loading properties</Button>;
@@ -90,19 +94,32 @@ function SellerListings() {
       <PageHeader
         title="Property Listing Management"
         subtitle="Lifecycle: DRAFT -> PENDING_APPROVAL -> APPROVED -> PUBLISHED"
-        actions={!archived && <CreateProperty prepend={prepend} />}
+        actions={!archived && <CreateProperty prepend={prepend} onCreated={() => setApproval('')} />}
       />
-      <ArchivedProperties archived={archived} count={archivedRows.length} onChange={setArchived} />
+      <div className="flex flex-wrap items-center gap-3">
+        <ArchivedProperties archived={archived} count={archivedRows.length} onChange={setArchived} />
+        {!archived && <div>
+          <Select aria-label="Filter by approval status" value={approval} onChange={e => setApproval(e.target.value)}>
+            <option value="">All statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="PENDING_APPROVAL">Pending approval</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="PUBLISHED">Published</option>
+          </Select>
+        </div>}
+        {!ENV_CONFIG.useMockApi && <Button variant="outline" onClick={retry}>Refresh listings</Button>}
+      </div>
 
       <DataTable
-        key={archived ? 'archived' : 'current'}
+        key={archived ? 'archived' : approval}
         data={visible as unknown as Record<string, unknown>[]}
         exportFilename={archived ? 'archived-properties' : 'seller-listings'}
         columns={[
           { key: 'title', header: 'Property Title', sortable: true },
           { key: 'city', header: 'City', sortable: true },
           { key: 'price', header: 'Price', render: (r) => formatINR(Number(r.price), r.intent as ListingIntent) },
-          { key: 'listingStatus', header: 'Status', render: (r) => <StatusBadge status={String(r.listingStatus)} /> },
+          { key: 'listingStatus', header: 'Status', render: (r) => <ApprovalStatusBadge status={String(r.listingStatus)} /> },
           { key: 'verificationStatus', header: 'Verification', render: (r) => <StatusBadge status={String(r.verificationStatus)} /> },
           {
             key: 'actions',
@@ -113,7 +130,7 @@ function SellerListings() {
               const editor = <EditProperty key={id} id={id} status={status}
                 remote={remote.find(item => item.id === id)} replace={replace} />;
               const ask = (action: ArchiveRequest['action']) => setRequest({ id, title: String(r.title), action });
-              const advance = (next: 'PENDING_APPROVAL' | 'PUBLISHED') => {
+              const advance = (next: 'PUBLISHED') => {
                 if (!ENV_CONFIG.useMockApi) return void transition(id, next);
                 const result = transitionListingStatus(id, next, currentUser?.name ?? 'Seller', 'SELLER');
                 if (result.ok) toast.success(result.message);
@@ -122,10 +139,10 @@ function SellerListings() {
               return (
                 <div className="flex flex-wrap gap-1.5">
                   {editor}
+                  <ListingApproval key={'approval-' + id} id={id} status={status} replace={replace} />
                   {!archived && <Link className="self-center px-2 text-sm font-medium underline"
                     to={'/seller/media-pricing?property=' + encodeURIComponent(id)}>Images &amp; pricing</Link>}
                   {status === 'DRAFT' && <>
-                    <Button size="sm" variant="secondary" onClick={() => advance('PENDING_APPROVAL')}>Submit</Button>
                     <Button size="sm" variant="danger" onClick={() => ask('delete')}>Delete Draft</Button>
                   </>}
                   {status === 'APPROVED' && <Button size="sm" onClick={() => advance('PUBLISHED')}>Publish</Button>}

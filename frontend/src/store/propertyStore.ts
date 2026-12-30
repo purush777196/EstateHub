@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAuthStore } from './authStore';
 import {
   DEMO_AUDIT_LOGS,
   DEMO_CAMPAIGNS,
@@ -377,6 +378,11 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
   transitionListingStatus: (id, nextStatus, actorName, actorRole, reason) => {
     const target = get().properties.find((p) => p.id === id);
     if (!target) return { ok: false, message: 'Property not found.' };
+    const reviewing = nextStatus === 'APPROVED' || nextStatus === 'REJECTED';
+    if (reviewing && (useAuthStore.getState().currentUser?.id === target.ownerId ||
+        (actorRole !== 'SUPER_ADMIN' && actorRole !== 'VERIFICATION_OFFICER'))) {
+      return { ok: false, message: 'Only reviewers can decide submissions.' };
+    }
     if (!canTransitionListing(target.listingStatus, nextStatus)) {
       return {
         ok: false,
@@ -384,8 +390,12 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
       };
     }
 
+    const submittedAt = new Date().toISOString();
+    const latest = get().verifications.find(v => v.propertyId === id);
+    const verificationStatus = nextStatus === 'PENDING_APPROVAL' ? 'PENDING'
+      : nextStatus === 'APPROVED' ? 'VERIFIED' : nextStatus === 'REJECTED' ? 'REJECTED' : target.verificationStatus;
     const updated: Property = {
-      ...target,
+      ...target, verificationStatus,
       listingStatus: nextStatus,
       updatedAt: new Date().toISOString().slice(0, 10),
     };
@@ -396,7 +406,7 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
         nextStatus === 'PENDING_APPROVAL'
           ? [
               {
-                id: `ver-${Date.now()}`,
+                id: 'ver-' + crypto.randomUUID(),
                 propertyId: target.id,
                 propertyTitle: target.title,
                 city: target.city,
@@ -413,10 +423,12 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
                   taxReceipt: true,
                   buildingApproval: true,
                 },
-                submittedAt: new Date().toISOString().slice(0, 10),
+                submittedAt,
               },
               ...s.verifications,
             ]
+          : reviewing && latest ? s.verifications.map(v => v.id === latest.id
+            ? { ...v, status: verificationStatus, decisionReason: reason, decidedAt: submittedAt } : v)
           : s.verifications,
     }));
 
@@ -822,11 +834,21 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
   decideVerification: (id, decision, notes, reason) => {
     const req = get().verifications.find((v) => v.id === id);
     if (!req) return { ok: false, message: 'Verification request not found.' };
+    const reviewer = useAuthStore.getState().currentUser;
+    if (!reviewer || reviewer.id === req.sellerId ||
+        (reviewer.role !== 'VERIFICATION_OFFICER' && reviewer.role !== 'SUPER_ADMIN')) {
+      return { ok: false, message: 'Only an independent reviewer can decide a submission.' };
+    }
+    if (get().verifications.find(v => v.propertyId === req.propertyId)?.id !== id ||
+        (req.decidedAt && req.status !== decision)) {
+      return { ok: false, message: 'This review is no longer active.' };
+    }
     const updated: VerificationRequest = {
       ...req,
       status: decision,
       inspectionNotes: notes ?? req.inspectionNotes,
       decisionReason: reason ?? req.decisionReason,
+      decidedAt: decision === 'VERIFIED' || decision === 'REJECTED' ? req.decidedAt ?? new Date().toISOString() : undefined,
     };
     set((s) => ({
       verifications: s.verifications.map((v) => (v.id === id ? updated : v)),
