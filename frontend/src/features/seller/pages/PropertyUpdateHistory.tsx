@@ -4,9 +4,9 @@ import { labels } from './PropertyCreationForm';
 import type { PropertyInput } from './propertyValidation';
 
 export interface Change {
-  field: keyof PropertyInput;
-  previous: string | number | string[] | null;
-  updated: string | number | string[];
+  field: keyof PropertyInput | 'negotiable';
+  previous: string | number | string[] | boolean | null;
+  updated: string | number | string[] | boolean;
 }
 interface Entry {
   id: string;
@@ -22,6 +22,7 @@ export function recordDemoChanges(id: string, changes: Change[]) {
 }
 
 function display(value: Change['previous']) {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (Array.isArray(value)) return value.join(', ') || 'None';
   return value === null || value === '' ? '—' : String(value);
 }
@@ -52,7 +53,7 @@ export default function PropertyUpdateHistory({ id }: { id: string }) {
       <table className="mt-2 w-full table-fixed text-left text-sm">
         <thead><tr><th>Field</th><th>Previous</th><th>Updated</th></tr></thead>
         <tbody>{entry.metadata.changes.map(change => <tr key={change.field} className="border-t align-top">
-          <th className="py-2 pr-2">{labels[change.field]}</th>
+          <th className="py-2 pr-2">{change.field === 'negotiable' ? 'Negotiable' : labels[change.field]}</th>
           <td className="whitespace-pre-wrap break-words py-2 pr-2">{display(change.previous)}</td>
           <td className="whitespace-pre-wrap break-words py-2">{display(change.updated)}</td>
         </tr>)}</tbody>

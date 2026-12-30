@@ -105,7 +105,7 @@ interface PropertyStoreState {
     input: Omit<Property, 'id' | 'slug' | 'createdAt' | 'updatedAt' | 'viewsCount' | 'priceHistory'>,
     submitForVerification?: boolean,
   ) => ActionResult<Property>;
-  updateProperty: (id: string, patch: Partial<Property>) => ActionResult<Property>;
+  updateProperty: (id: string, patch: Partial<Property>, actorId?: string) => ActionResult<Property>;
   deleteDraftProperty: (id: string) => ActionResult;
   transitionListingStatus: (
     id: string,
@@ -345,7 +345,7 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
     };
   },
 
-  updateProperty: (id, patch) => {
+  updateProperty: (id, patch, actorId) => {
     const existing = get().properties.find((p) => p.id === id);
     if (!existing) return { ok: false, message: 'Property not found.' };
     const today = new Date().toISOString().slice(0, 10);
@@ -355,7 +355,7 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
       updatedAt: today,
       priceHistory:
         patch.price && patch.price !== existing.price
-          ? [...existing.priceHistory, { date: today, price: patch.price }]
+          ? [...existing.priceHistory, { date: new Date().toISOString(), price: patch.price, actorId }]
           : existing.priceHistory,
     };
     set((s) => ({

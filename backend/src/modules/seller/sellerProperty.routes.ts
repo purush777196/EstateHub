@@ -8,12 +8,14 @@ import { createDraft, listProperties } from './sellerProperty.service.js';
 import propertyEditRouter from './propertyEdit.routes.js';
 import propertyArchiveRouter from './propertyArchive.routes.js';
 import propertyMediaRouter from './propertyMedia.routes.js';
+import sellerPricingRouter from './sellerPricing.routes.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('SELLER'));
 router.use(propertyEditRouter);
 router.use(propertyArchiveRouter);
 router.use(propertyMediaRouter);
+router.use(sellerPricingRouter);
 
 router.get('/', async (req, res, next) => {
   try {
