@@ -32,7 +32,7 @@ export interface RescheduleVisitInput {
   notes?: string;
 }
 
-const VISIT_INCLUDE = {
+export const VISIT_INCLUDE = {
   property: {
     select: {
       id: true,
@@ -79,7 +79,8 @@ function parseVisitDateOrThrow(dateStr: string): Date {
   return parsed;
 }
 
-function mapVisitDto(visit: VisitWithRelations) {
+export function mapVisitDto(visit: VisitWithRelations) {
+  const moving = visit.status === 'RESCHEDULED' && visit.requestedDate != null;
   return {
     id: visit.id,
     propertyId: visit.propertyId,
@@ -90,13 +91,18 @@ function mapVisitDto(visit: VisitWithRelations) {
     hostId: visit.hostId,
     hostName: visit.host.profile?.fullName ?? visit.host.email,
     hostRole: visit.host.role === 'AGENT' ? 'AGENT' : 'SELLER',
-    scheduledDate: visit.scheduledDate.toISOString().slice(0, 10),
-    timeSlot: visit.timeSlot,
+    scheduledDate: (moving ? visit.requestedDate! : visit.scheduledDate).toISOString().slice(0, 10),
+    timeSlot: moving ? visit.requestedSlot ?? visit.timeSlot : visit.timeSlot,
+    original: moving ? {
+      scheduledDate: visit.scheduledDate.toISOString().slice(0, 10), timeSlot: visit.timeSlot,
+      status: visit.originalStatus, notes: visit.notes,
+    } : undefined,
+    sellerDecision: visit.sellerDecision,
     visitType: visit.visitType,
     status: visit.status,
     requiresConfirmation:
       visit.status === VisitStatus.REQUESTED || visit.status === VisitStatus.RESCHEDULED,
-    notes: visit.notes ?? '',
+    notes: (moving ? visit.requestedNotes : visit.notes) ?? '',
     createdAt: visit.createdAt,
     updatedAt: visit.updatedAt,
   };
@@ -157,8 +163,10 @@ export const visitsService = {
 
     const overlapping = await prisma.propertyVisit.findFirst({
       where: {
-        scheduledDate: parsedDate,
-        timeSlot: input.timeSlot,
+        AND: [{ OR: [
+          { scheduledDate: parsedDate, timeSlot: input.timeSlot },
+          { requestedDate: parsedDate, requestedSlot: input.timeSlot },
+        ] }],
         status: { in: ACTIVE_VISIT_STATUSES },
         OR: [{ propertyId: property.id }, { buyerId }],
       },
@@ -231,6 +239,7 @@ export const visitsService = {
         propertyId: true,
         buyerId: true,
         hostId: true,
+        updatedAt: true,
         status: true,
         notes: true,
         property: { select: { title: true } },
@@ -246,8 +255,8 @@ export const visitsService = {
     }
 
     if (
-      existing.status === VisitStatus.COMPLETED ||
-      existing.status === VisitStatus.CANCELLED
+      existing.status !== VisitStatus.REQUESTED &&
+      existing.status !== VisitStatus.CONFIRMED
     ) {
       throw ApiError.badRequest(
         `Cannot reschedule a visit with status ${existing.status}`,
@@ -257,8 +266,10 @@ export const visitsService = {
     const overlapping = await prisma.propertyVisit.findFirst({
       where: {
         id: { not: visitId },
-        scheduledDate: parsedDate,
-        timeSlot: input.timeSlot,
+        AND: [{ OR: [
+          { scheduledDate: parsedDate, timeSlot: input.timeSlot },
+          { requestedDate: parsedDate, requestedSlot: input.timeSlot },
+        ] }],
         status: { in: ACTIVE_VISIT_STATUSES },
         OR: [{ propertyId: existing.propertyId }, { buyerId: existing.buyerId }],
       },
@@ -273,12 +284,14 @@ export const visitsService = {
 
     const updated = await prisma.$transaction(async (tx) => {
       const visit = await tx.propertyVisit.update({
-        where: { id: visitId },
+        where: { id: visitId, status: existing.status, updatedAt: existing.updatedAt },
         data: {
-          scheduledDate: parsedDate,
-          timeSlot: input.timeSlot,
+          requestedDate: parsedDate,
+          requestedSlot: input.timeSlot,
+          requestedNotes: input.notes?.trim() || existing.notes,
+          originalStatus: existing.status,
+          sellerDecision: null,
           status: VisitStatus.RESCHEDULED,
-          notes: input.notes?.trim() || existing.notes,
         },
         include: VISIT_INCLUDE,
       });
@@ -348,9 +361,10 @@ export const visitsService = {
 
     const updated = await prisma.$transaction(async (tx) => {
       const visit = await tx.propertyVisit.update({
-        where: { id: visitId },
+        where: { id: visitId, status: existing.status },
         data: {
           status: VisitStatus.CANCELLED,
+          requestedDate: null, requestedSlot: null, requestedNotes: null, originalStatus: null, sellerDecision: null,
           notes: reason?.trim() || existing.notes,
         },
         include: VISIT_INCLUDE,

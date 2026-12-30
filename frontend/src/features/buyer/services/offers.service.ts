@@ -50,7 +50,9 @@ export const createOfferFormSchema = z.object({
 export const counterofferResponseSchema = z
   .object({
     action: z.enum(['ACCEPT', 'REJECT', 'COUNTER']),
-    counterAmount: z.coerce.number().positive('Counteroffer amount must be greater than 0').optional(),
+    counterAmount: z.coerce.number().positive('Counteroffer amount must be greater than 0')
+      .max(9999999999999.99)
+      .refine(value => Number(value.toFixed(2)) === value, 'Use at most two decimal places').optional(),
     message: z.string().trim().max(1000).optional(),
   })
   .refine(
@@ -79,7 +81,7 @@ export function isOfferEligibleForWithdraw(status: BuyerOfferStatus): boolean {
   return ACTIVE_OFFER_STATUSES.includes(status);
 }
 
-function mapStoreOffer(offer: PropertyOffer): BuyerOfferRecord {
+export function mapStoreOffer(offer: PropertyOffer): BuyerOfferRecord {
   const override = extendedOfferOverrides.get(offer.id);
   const prop = usePropertyStore.getState().properties.find((p) => p.id === offer.propertyId);
   const status: BuyerOfferStatus = withdrawnOfferIds.has(offer.id)
@@ -355,15 +357,10 @@ export const offersService = {
     const actorName = user?.name ?? existing.buyerName;
 
     if (parsed.data.action === 'ACCEPT') {
-      const acceptedAmount = mapped.counterAmount ?? mapped.offerAmount;
-      const res = store.updateOfferStatus(offerId, 'ACCEPTED', actorName);
+      const res = store.updateOfferStatus(offerId, 'ACCEPTED', actorName, undefined, parsed.data.message);
       if (!res.ok) {
         return { success: false, statusCode: 400, error: res.message, source: 'MOCK' };
       }
-      extendedOfferOverrides.set(offerId, {
-        ...extendedOfferOverrides.get(offerId),
-        offerAmount: acceptedAmount,
-      });
       return {
         success: true,
         message: 'Counteroffer accepted!',
@@ -373,7 +370,7 @@ export const offersService = {
     }
 
     if (parsed.data.action === 'REJECT') {
-      const res = store.updateOfferStatus(offerId, 'REJECTED', actorName);
+      const res = store.updateOfferStatus(offerId, 'REJECTED', actorName, undefined, parsed.data.message);
       if (!res.ok) {
         return { success: false, statusCode: 400, error: res.message, source: 'MOCK' };
       }
@@ -387,25 +384,11 @@ export const offersService = {
 
     // COUNTER action: revise offer amount and move to UNDER_REVIEW
     const revisedAmount = parsed.data.counterAmount!;
-    const res = store.updateOfferStatus(offerId, 'UNDER_REVIEW', actorName);
+    const res = store.updateOfferStatus(offerId, 'UNDER_REVIEW', actorName, revisedAmount, parsed.data.message);
     if (!res.ok) {
       return { success: false, statusCode: 400, error: res.message, source: 'MOCK' };
     }
     const updatedStoreOffer = usePropertyStore.getState().offers.find((o) => o.id === offerId)!;
-    extendedOfferOverrides.set(offerId, {
-      ...extendedOfferOverrides.get(offerId),
-      offerAmount: revisedAmount,
-      timeline: [
-        ...mapped.timeline,
-        {
-          date: new Date().toISOString().slice(0, 10),
-          actor: actorName,
-          action: `Submitted revised counteroffer of Rs. ${revisedAmount.toLocaleString('en-IN')}`,
-          amount: revisedAmount,
-          note: parsed.data.message,
-        },
-      ],
-    });
     return {
       success: true,
       message: 'Revised counteroffer sent to seller.',

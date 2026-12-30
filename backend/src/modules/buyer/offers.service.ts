@@ -26,7 +26,7 @@ export interface RespondToCounterInput {
   message?: string;
 }
 
-const OFFER_INCLUDE = {
+export const OFFER_INCLUDE = {
   property: {
     select: {
       id: true,
@@ -60,7 +60,7 @@ type OfferWithRelations = Prisma.PurchaseOfferGetPayload<{
   include: typeof OFFER_INCLUDE;
 }>;
 
-function mapOfferDto(offer: OfferWithRelations) {
+export function mapOfferDto(offer: OfferWithRelations) {
   return {
     id: offer.id,
     propertyId: offer.propertyId,
@@ -269,7 +269,7 @@ export const offersService = {
 
     const updated = await prisma.$transaction(async (tx) => {
       const offer = await tx.purchaseOffer.update({
-        where: { id: offerId },
+        where: { id: offerId, status: existing.status },
         data: {
           status: OfferStatus.WITHDRAWN,
           timeline: {
@@ -369,9 +369,10 @@ export const offersService = {
 
     const updated = await prisma.$transaction(async (tx) => {
       const offer = await tx.purchaseOffer.update({
-        where: { id: offerId },
+        where: { id: offerId, status: OfferStatus.COUNTERED, counterAmount: existing.counterAmount },
         data: {
           status: nextStatus,
+          counterAmount: null,
           offerAmount: nextOfferAmount,
           timeline: {
             create: {

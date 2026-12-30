@@ -3,6 +3,7 @@ import authRouter from '../modules/auth/auth.routes.js';
 import sellerProfileRouter from '../modules/seller/sellerProfile.routes.js';
 import sellerPropertyRouter from '../modules/seller/sellerProperty.routes.js';
 import sellerEnquiryRouter from '../modules/seller/sellerEnquiry.routes.js';
+import sellerNegotiationRouter from '../modules/seller/sellerNegotiation.routes.js';
 import buyerRouter from '../modules/buyer/buyer.routes.js';
 import {
   adminRouter,
@@ -23,6 +24,7 @@ apiRouter.use('/buyer', buyerRouter);
 apiRouter.use('/seller/profile', sellerProfileRouter);
 apiRouter.use('/seller/properties', sellerPropertyRouter);
 apiRouter.use('/seller/enquiries', sellerEnquiryRouter);
+apiRouter.use('/seller', sellerNegotiationRouter);
 apiRouter.use('/seller', createRoleDashboardRouter('SELLER', 'Seller Dashboard'));
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));

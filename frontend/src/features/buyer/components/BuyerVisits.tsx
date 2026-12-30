@@ -181,6 +181,10 @@ export const BuyerVisits: React.FC = () => {
                     <span>Host: {visit.hostName}</span>
                   </div>
 
+                  {visit.original && <p className="text-sm">Original visit · {visit.original.scheduledDate} at {visit.original.timeSlot}</p>}
+                  {visit.sellerDecision === 'RESCHEDULE_REJECTED' && <p>Rescheduling declined. Your original visit is unchanged.</p>}
+                  {visit.sellerDecision === 'RESCHEDULE_APPROVED' && <p>Rescheduling approved.</p>}
+                  {visit.sellerDecision === 'REJECTED' && <p>Visit request declined.</p>}
                   {(visit.status === 'REQUESTED' || visit.status === 'RESCHEDULED') && (
                     <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                       Awaiting seller or agent confirmation
