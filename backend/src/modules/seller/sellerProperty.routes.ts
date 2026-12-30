@@ -5,9 +5,11 @@ import type { RequestWithMeta } from '../../types/index.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { propertySchema } from './propertyValidation.js';
 import { createDraft, listProperties } from './sellerProperty.service.js';
+import propertyEditRouter from './propertyEdit.routes.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('SELLER'));
+router.use(propertyEditRouter);
 
 router.get('/', async (req, res, next) => {
   try {

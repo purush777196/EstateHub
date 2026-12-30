@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Building2,
-  Edit3,
   Eye,
   Handshake,
   IndianRupee,
@@ -12,8 +11,9 @@ import {
 import { toast } from 'sonner';
 import { PageHeader, SafeImage } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, ConfirmDialog, Input, Modal, Select, StatusBadge } from '@/components/ui';
+import { Badge, Button, Card, ConfirmDialog, Input, Select, StatusBadge } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
+import EditProperty from './EditProperty';
 import CreateProperty, { useSellerListings } from './CreateProperty';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { useAuthStore } from '@/store/authStore';
@@ -72,12 +72,8 @@ export const SellerListingsPage: React.FC = () => {
 
 function SellerListings() {
   const currentUser = useAuthStore((s) => s.currentUser);
-  const { updateProperty, transitionListingStatus, deleteDraftProperty } = usePropertyStore();
-  const { rows, loading, failed, retry, prepend, transition } = useSellerListings();
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-  const [editPrice, setEditPrice] = useState('');
-  const [editLocality, setEditLocality] = useState('');
+  const { transitionListingStatus, deleteDraftProperty } = usePropertyStore();
+  const { rows, loading, failed, retry, prepend, transition, remote, replace } = useSellerListings();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   if (loading) return <p role="status">Loading properties…</p>;
@@ -106,28 +102,22 @@ function SellerListings() {
             render: (r) => {
               const status = String(r.listingStatus);
               const id = String(r.id);
+              const editor = <EditProperty key={id} id={id} status={status}
+                remote={remote.find(item => item.id === id)} replace={replace} />;
               if (!ENV_CONFIG.useMockApi) {
                 const action = ({
                   DRAFT: ['Submit', 'PENDING_APPROVAL'],
                   APPROVED: ['Publish', 'PUBLISHED'],
                   PUBLISHED: ['Archive', 'ARCHIVED'],
                 } as Record<string, string[]>)[status];
-                return action ? <Button size="sm" onClick={() => transition(id, action[1])}>{action[0]}</Button> : '—';
+                return <div className="flex flex-wrap gap-1.5">
+                  {editor}
+                  {action && <Button size="sm" onClick={() => transition(id, action[1])}>{action[0]}</Button>}
+                </div>;
               }
               return (
                 <div className="flex flex-wrap gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditId(id);
-                      setEditTitle(String(r.title));
-                      setEditPrice(String(r.price));
-                      setEditLocality(String(r.locality));
-                    }}
-                  >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit
-                  </Button>
+                  {editor}
                   {status === 'DRAFT' && (
                     <>
                       <Button
@@ -193,33 +183,6 @@ function SellerListings() {
           },
         ]}
       />
-
-      <Modal open={Boolean(editId)} onClose={() => setEditId(null)} title="Edit Property Listing">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!editId || !editTitle.trim() || Number(editPrice) <= 0) {
-              toast.error('Please enter valid property details.');
-              return;
-            }
-            const res = updateProperty(editId, {
-              title: editTitle.trim(),
-              price: Number(editPrice),
-              locality: editLocality.trim(),
-            });
-            if (res.ok) {
-              toast.success('Listing updated successfully.');
-              setEditId(null);
-            }
-          }}
-          className="space-y-3"
-        >
-          <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder="Title *" />
-          <Input value={editLocality} onChange={(e) => setEditLocality(e.target.value)} placeholder="Locality *" />
-          <Input type="number" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder="Price (INR) *" />
-          <Button type="submit" variant="secondary" className="w-full">Save Listing Edits</Button>
-        </form>
-      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteId)}

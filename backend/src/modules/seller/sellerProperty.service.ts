@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '../../config/database.js';
 import type { PropertyInput } from './propertyValidation.js';
 
-const include = {
+export const include = {
   location: true,
   amenities: { select: { amenity: { select: { name: true } } } },
 } as const;
 
-const seller = (id: string) => ({ id, role: 'SELLER', status: 'ACTIVE', archivedAt: null } as const);
+export const seller = (id: string) => ({ id, role: 'SELLER', status: 'ACTIVE', archivedAt: null } as const);
 
 export function listProperties(ownerId: string) {
   return prisma.property.findMany({
@@ -17,12 +17,27 @@ export function listProperties(ownerId: string) {
   });
 }
 
-export function createDraft(ownerId: string, input: PropertyInput) {
-  const { city, state, pincode, amenities, ...details } = input;
+function slug(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80) + '-' + randomUUID();
+}
+
+export function propertyLocation(city: string, state: string, pincode: string) {
   // Location is unique by city and locality. Keep different postal areas separate.
   const locality = state + ' ' + pincode;
-  const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80)
-    + '-' + randomUUID();
+  return { connectOrCreate: {
+    where: { city_locality: { city, locality } },
+    create: { city, state, pincode, locality },
+  } };
+}
+
+export function propertyAmenities(names: string[]) {
+  return names.map(name => ({
+    amenity: { connectOrCreate: { where: { name }, create: { name, slug: slug(name) } } },
+  }));
+}
+
+export function createDraft(ownerId: string, input: PropertyInput) {
+  const { city, state, pincode, amenities, ...details } = input;
 
   return prisma.property.create({
     data: {
@@ -30,13 +45,8 @@ export function createDraft(ownerId: string, input: PropertyInput) {
       slug: slug(details.title),
       status: 'DRAFT',
       owner: { connect: seller(ownerId) },
-      location: { connectOrCreate: {
-        where: { city_locality: { city, locality } },
-        create: { city, state, pincode, locality },
-      } },
-      amenities: { create: amenities.map(name => ({
-        amenity: { connectOrCreate: { where: { name }, create: { name, slug: slug(name) } } },
-      })) },
+      location: propertyLocation(city, state, pincode),
+      amenities: { create: propertyAmenities(amenities) },
     },
     include,
   });

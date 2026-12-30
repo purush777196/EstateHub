@@ -4,7 +4,7 @@ import { Button } from '@/components/ui';
 import { ENV_CONFIG } from '@/services/apiClient';
 import { propertySchema, type PropertyInput } from './propertyValidation';
 
-const labels = {
+export const labels = {
   title: 'Property title', description: 'Description', category: 'Property category',
   listingType: 'Listing type', price: 'Price (₹)', builtUpArea: 'Area (sq ft)',
   bedrooms: 'Bedrooms', bathrooms: 'Bathrooms', addressLine: 'Address',
@@ -21,20 +21,22 @@ const choices: Partial<Record<keyof PropertyInput, readonly string[]>> = {
 const numbers = ['price', 'builtUpArea', 'bedrooms', 'bathrooms'];
 
 interface Props {
+  initial?: PropertyInput;
   saving: boolean;
   onSave: (input: PropertyInput) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function PropertyCreationForm({ saving, onSave, onCancel }: Props) {
+export default function PropertyCreationForm({ saving, onSave, onCancel, initial }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [rent, setRent] = useState(false);
+  const [rent, setRent] = useState(initial?.listingType === 'RENT');
   return (
     <form noValidate onSubmit={event => {
       event.preventDefault();
       if (saving) return;
       const form = new FormData(event.currentTarget);
       const result = propertySchema.safeParse({
+        ...initial,
         ...Object.fromEntries(form),
         ...Object.fromEntries(numbers.map(key => [key, form.get(key) ? Number(form.get(key)) : NaN])),
         amenities: String(form.get('amenities')).split(',').map(name => name.trim()).filter(Boolean),
@@ -51,7 +53,9 @@ export default function PropertyCreationForm({ saving, onSave, onCancel }: Props
     }}>
       <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
         {(Object.keys(labels) as (keyof PropertyInput)[]).map(key => {
+          if (initial && choices[key]) return null;
           const props = {
+            defaultValue: key === 'amenities' ? initial?.amenities.join(', ') : initial?.[key],
             name: key, required: key !== 'amenities', 'aria-invalid': !!errors[key],
             className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:bg-slate-900 aria-invalid:border-red-500',
           };
@@ -76,7 +80,7 @@ export default function PropertyCreationForm({ saving, onSave, onCancel }: Props
         })}
         <div className="flex justify-end gap-3 sm:col-span-2">
           <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button type="submit">{saving ? 'Saving…' : 'Save as draft'}</Button>
+          <Button type="submit">{saving ? 'Saving…' : initial ? 'Save changes' : 'Save as draft'}</Button>
         </div>
       </fieldset>
     </form>
