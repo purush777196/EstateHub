@@ -17,7 +17,7 @@ import { ActivityFeed, ChartCard, DataTable, QuickActions, StatCard } from '@/co
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
 import { Badge, Button, Card, EmptyState, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
-import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
+import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { PropertyComparePage } from '@/pages/public/CompareAndSellPages';
 import { useAuthStore } from '@/store/authStore';
@@ -506,4 +506,4 @@ export const BuyerFinancialToolsPage: React.FC = () => {
   );
 };
 
-export const BuyerSettingsPage: React.FC = () => <UserProfileSettingsPage />;
+export const BuyerSettingsPage: React.FC = () => <BuyerProfileSection />;

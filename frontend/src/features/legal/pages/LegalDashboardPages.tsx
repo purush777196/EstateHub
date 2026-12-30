@@ -160,13 +160,50 @@ export const LegalReviewQueuePage: React.FC = () => {
 export const LegalComplianceExpiryPage: React.FC = () => {
   const rentalAgreements = usePropertyStore((s) => s.rentalAgreements);
   const expiring = rentalAgreements.filter((a) => a.status === 'EXPIRING_SOON' || a.status === 'EXPIRED');
+  const [checks, setChecks] = useState([
+    { label: 'RERA Registration & Filing Verification (Simulated)', done: true },
+    { label: 'Title Chain Continuity (30-Year Mock Check)', done: true },
+    { label: 'Municipal Tax & Encumbrance Clearance', done: false },
+  ]);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Compliance & Agreement Expiry Management" subtitle="Track RERA completeness and upcoming lease renewals." />
+      <PageHeader
+        title="Compliance Checklist & Agreement Expiry"
+        subtitle="Track simulated RERA compliance items and upcoming lease renewals."
+        actions={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => toast.success(`Sent expiry reminders for ${expiring.length} agreements.`)}
+          >
+            Send Expiry Reminders
+          </Button>
+        }
+      />
+      <Card className="space-y-2.5">
+        <h3 className="text-sm font-bold">Property Compliance Checklist (Simulated)</h3>
+        {checks.map((c, idx) => (
+          <label key={c.label} className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 p-2.5 text-xs dark:border-slate-800">
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={c.done}
+                onChange={() =>
+                  setChecks((prev) => prev.map((x, i) => (i === idx ? { ...x, done: !x.done } : x)))
+                }
+                className="accent-[#059669]"
+              />
+              {c.label}
+            </span>
+            <StatusBadge status={c.done ? 'APPROVED' : 'PENDING'} />
+          </label>
+        ))}
+      </Card>
       <Card className="flex items-center gap-3 bg-amber-50/70 dark:bg-amber-950/20">
         <ShieldAlert className="h-5 w-5 text-amber-600" />
         <p className="text-xs text-amber-900 dark:text-amber-200">
-          {expiring.length} simulated rental agreements are expiring soon or expired. Trigger reminders below.
+          {expiring.length} simulated rental agreements are expiring soon or expired.
         </p>
       </Card>
       <DataTable

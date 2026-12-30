@@ -10,10 +10,12 @@ import {
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Textarea } from '@/components/ui';
+import { PropertyCard } from '@/components/property';
+import { Badge, Button, Card, EmptyState, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { useAuthStore } from '@/store/authStore';
+import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { MaintenanceRequest } from '@/types';
 import { formatINR } from '@/utils';
@@ -56,13 +58,45 @@ export const TenantOverviewPage: React.FC = () => {
   );
 };
 
-export const TenantDiscoverPage: React.FC = () => (
-  <MarketplacePage
-    title="Discover Rental Homes"
-    subtitle="Browse furnished, semi-furnished, and ready-to-move rental properties."
-    presetIntent="RENT"
-  />
-);
+export const TenantDiscoverPage: React.FC = () => {
+  const [tab, setTab] = useState<'all' | 'saved'>('all');
+  const properties = usePropertyStore((s) => s.properties);
+  const savedIds = usePreferenceStore((s) => s.savedPropertyIds);
+  const savedRentals = properties.filter((p) => p.intent === 'RENT' && savedIds.includes(p.id));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Tabs
+          activeTab={tab}
+          onChange={(id) => setTab(id as 'all' | 'saved')}
+          tabs={[
+            { id: 'all', label: 'All Rentals' },
+            { id: 'saved', label: 'Saved Rentals', badge: savedRentals.length },
+          ]}
+        />
+      </div>
+      {tab === 'all' ? (
+        <MarketplacePage
+          title="Discover Rental Homes"
+          subtitle="Browse furnished, semi-furnished, and ready-to-move rental properties."
+          presetIntent="RENT"
+        />
+      ) : savedRentals.length === 0 ? (
+        <EmptyState
+          title="No saved rental properties"
+          description="Click the heart icon on any rental listing to shortlist homes here."
+        />
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {savedRentals.map((p) => (
+            <PropertyCard key={p.id} property={p} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const TenantApplicationsPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -187,6 +221,13 @@ export const TenantPaymentsPage: React.FC = () => {
   const { rentalAgreements, transactions, recordSimulatedPayment } = usePropertyStore();
   const [method, setMethod] = useState<'UPI' | 'NETBANKING' | 'CARD'>('UPI');
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [selectedReceipt, setSelectedReceipt] = useState<{
+    referenceCode: string;
+    propertyTitle?: string;
+    amount: number;
+    paymentMethod: string;
+    date: string;
+  } | null>(null);
   const activeLease = rentalAgreements[0];
   const rentTxns = transactions.filter((t) => t.type === 'RENT');
 
@@ -204,8 +245,9 @@ export const TenantPaymentsPage: React.FC = () => {
       paymentMethod: method,
       description: `Simulated monthly rent payment for ${activeLease.propertyTitle}`,
     });
-    if (res.ok) {
+    if (res.ok && res.data) {
       toast.success('Simulated rent payment logged! Visible in Owner & Finance dashboards.');
+      setSelectedReceipt(res.data);
       setReceiptOpen(true);
     }
   };
@@ -245,15 +287,38 @@ export const TenantPaymentsPage: React.FC = () => {
           { key: 'paymentMethod', header: 'Method' },
           { key: 'date', header: 'Date', sortable: true },
           { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
+          {
+            key: 'receipt',
+            header: 'Receipt',
+            render: (r) => (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSelectedReceipt({
+                    referenceCode: String(r.referenceCode),
+                    propertyTitle: String(r.propertyTitle),
+                    amount: Number(r.amount),
+                    paymentMethod: String(r.paymentMethod),
+                    date: String(r.date),
+                  });
+                  setReceiptOpen(true);
+                }}
+              >
+                View Receipt
+              </Button>
+            ),
+          },
         ]}
       />
 
       <Modal open={receiptOpen} onClose={() => setReceiptOpen(false)} title="Simulated Rent Receipt">
         <div className="space-y-3 text-sm">
           <p className="font-semibold text-[#059669]">Payment Recorded in Demo Ledger</p>
-          <p>Property: {activeLease?.propertyTitle}</p>
-          <p>Amount: {activeLease ? formatINR(activeLease.monthlyRent) : '—'}</p>
-          <p>Method: {method}</p>
+          <p>Reference: <strong>{selectedReceipt?.referenceCode ?? 'EH-SIM'}</strong></p>
+          <p>Property: {selectedReceipt?.propertyTitle ?? activeLease?.propertyTitle}</p>
+          <p>Amount: {selectedReceipt ? formatINR(selectedReceipt.amount) : activeLease ? formatINR(activeLease.monthlyRent) : '—'}</p>
+          <p>Method: {selectedReceipt?.paymentMethod ?? method} &bull; Date: {selectedReceipt?.date ?? 'Today'}</p>
           <p className="text-xs text-slate-500">Note: This is a simulated receipt; no real funds were transferred.</p>
         </div>
       </Modal>

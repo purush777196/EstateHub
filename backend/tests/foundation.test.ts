@@ -4,12 +4,14 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../src/app.js';
+import { prisma } from '../src/config/database.js';
 import { parseEnv } from '../src/config/env.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { validate } from '../src/middleware/validate.js';
 import { healthRepository } from '../src/repositories/health.repository.js';
 import { ApiError } from '../src/utils/apiError.js';
 import { buildPaginationMeta, parsePagination } from '../src/utils/pagination.js';
+import { hashPassword, signAuthToken, verifyPassword } from '../src/utils/security.js';
 
 describe('EstateHub Backend Foundation', () => {
   beforeEach(() => {
@@ -150,5 +152,80 @@ describe('EstateHub Backend Foundation', () => {
         DATABASE_URL: 'mysql://localhost:3306/bad',
       }),
     ).toThrow(/Invalid environment configuration/);
+  });
+
+  it('hashes passwords securely and enforces auth + RBAC on protected dashboard routes', async () => {
+    const hashed = hashPassword('SecretPass123!');
+    expect(verifyPassword('SecretPass123!', hashed)).toBe(true);
+    expect(verifyPassword('WrongPass', hashed)).toBe(false);
+
+    const app = createApp();
+    const unauth = await request(app).get('/api/buyer/profile');
+    expect(unauth.status).toBe(401);
+
+    const sellerToken = signAuthToken({
+      sub: '00000000-0000-0000-0000-000000000002',
+      email: 'seller@estatehub.demo',
+      role: 'SELLER',
+    });
+    const forbiddenBuyer = await request(app)
+      .get('/api/buyer/profile')
+      .set('Authorization', `Bearer ${sellerToken}`);
+    expect(forbiddenBuyer.status).toBe(403);
+
+    const buyerToken = signAuthToken({
+      sub: '00000000-0000-0000-0000-000000000001',
+      email: 'buyer@estatehub.demo',
+      role: 'BUYER',
+    });
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValueOnce({
+      id: '00000000-0000-0000-0000-000000000001',
+      email: 'buyer@estatehub.demo',
+      phone: '+91 98480 12345',
+      role: 'BUYER',
+      profile: {
+        fullName: 'Aarav Reddy',
+        city: 'Vijayawada',
+        address: 'Benz Circle',
+        preferredPropertyType: 'APARTMENT',
+        preferredLocation: 'Vijayawada',
+        budgetMin: new Prisma.Decimal(4000000),
+        budgetMax: new Prisma.Decimal(15000000),
+        preferredBedrooms: 3,
+        preferredFurnishing: 'SEMI_FURNISHED',
+      },
+    } as never);
+
+    const buyerProfileRes = await request(app)
+      .get('/api/buyer/profile')
+      .set('Authorization', `Bearer ${buyerToken}`);
+    expect(buyerProfileRes.status).toBe(200);
+    expect(buyerProfileRes.body.data.fullName).toBe('Aarav Reddy');
+  });
+
+  it('computes deterministic valuation on POST /api/analytics/valuation for authorized roles', async () => {
+    const app = createApp();
+    const token = signAuthToken({
+      sub: '00000000-0000-0000-0000-000000000011',
+      email: 'analytics@estatehub.demo',
+      role: 'ANALYTICS_MANAGER',
+    });
+
+    const res = await request(app)
+      .post('/api/analytics/valuation')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        city: 'Hyderabad',
+        category: 'APARTMENT',
+        areaSqFt: 1500,
+        bedrooms: 3,
+        propertyAgeYears: 2,
+        furnishing: 'SEMI_FURNISHED',
+        amenitiesCount: 4,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.estimatedPrice).toBeGreaterThan(0);
   });
 });
