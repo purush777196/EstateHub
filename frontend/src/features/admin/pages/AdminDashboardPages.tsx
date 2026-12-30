@@ -14,6 +14,7 @@ import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input, Select, StatusBadge } from '@/components/ui';
 import { ROLE_META, SUPPORTED_CITIES } from '@/constants';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
+import { healthService } from '@/services';
 import { ENV_CONFIG } from '@/services/apiClient';
 import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -318,14 +319,46 @@ export const AdminConfigCmsPage: React.FC = () => {
 
 export const AdminAuditSystemPage: React.FC = () => {
   const auditLogs = usePropertyStore((s) => s.auditLogs);
+  const [backendStatus, setBackendStatus] = useState<string>(
+    ENV_CONFIG.useMockApi ? 'MOCK MODE (Click Probe)' : 'CHECKING...',
+  );
+  const [dbStatus, setDbStatus] = useState<string>('PLANNED / CHECK');
+
+  const handleProbeBackend = async () => {
+    setBackendStatus('PROBING...');
+    setDbStatus('PROBING...');
+    const [healthRes, readyRes] = await Promise.all([
+      healthService.checkHealth(),
+      healthService.checkReadiness(),
+    ]);
+    setBackendStatus(
+      healthRes.success && healthRes.data ? `ONLINE (${healthRes.data.status})` : 'UNREACHABLE',
+    );
+    setDbStatus(
+      readyRes.success && readyRes.data
+        ? `CONNECTED (${readyRes.data.database})`
+        : readyRes.statusCode === 503
+        ? 'DISCONNECTED (503)'
+        : 'UNREACHABLE',
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Audit Logs & System Monitoring" subtitle="Track administrative actions and future backend service readiness." />
+      <PageHeader
+        title="Audit Logs & System Monitoring"
+        subtitle="Track administrative actions and live Node.js/Express + PostgreSQL health."
+        actions={
+          <Button size="sm" variant="outline" onClick={handleProbeBackend}>
+            <Activity className="h-4 w-4" /> Check Backend Health
+          </Button>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { name: 'React Frontend SPA', status: 'ONLINE (Local)' },
-          { name: 'Spring Boot API', status: ENV_CONFIG.useMockApi ? 'MOCK MODE' : 'CONFIGURED' },
-          { name: 'PostgreSQL Database', status: 'PLANNED PHASE 2' },
+          { name: 'Express.js API (5000)', status: backendStatus },
+          { name: 'PostgreSQL + Prisma', status: dbStatus },
           { name: 'FastAPI AI Service', status: 'TYPED ADAPTER READY' },
         ].map((svc) => (
           <Card key={svc.name} className="space-y-1">

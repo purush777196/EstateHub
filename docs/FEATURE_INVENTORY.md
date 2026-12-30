@@ -6,8 +6,8 @@
 - **11 Cross-Dashboard Workflows:** Live Zustand state sync across enquiry->reply, visit->confirm, listing->verify->publish, rental app->approve, maintenance->assign->resolve, rent payment->finance ledger, offer->counteroffer, builder unit booking, legal document review, marketing featured showcase, admin moderation.
 
 ## Features Requiring Future Backend Integration
-- Real JWT/Spring Security authentication & RBAC enforcement.
-- PostgreSQL persistence for listings, leases, invoices, and audit logs.
+- Real session/JWT authentication & RBAC enforcement in Express.js (`PR 112–113`).
+- PostgreSQL persistence via Prisma for domain listings, leases, invoices, and audit logs.
 - Payment gateway settlement (Razorpay/UPI) & S3 media storage.
 - Real RERA / government land registry integrations.
 

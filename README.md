@@ -2,74 +2,86 @@
 
 **Tagline:** *Discover. Invest. Live Better.*
 
-EstateHub is an enterprise-grade real estate marketplace and property management frontend platform engineered with React, TypeScript, Vite, Tailwind CSS, Zustand, Recharts, and Leaflet.
-
-> **Important Scope Notice:** This repository implements the **complete frontend application** using centralized fictional demo datasets and simulated client-side workflows. No Spring Boot backend, PostgreSQL database, real payment gateway, government verification API, or ML model training is active in this phase.
-
----
-
-## Core Objectives
-
-- Connect 12 distinct real estate stakeholders in one unified platform:
-  1. Property Buyers (`/buyer`)
-  2. Property Sellers (`/seller`)
-  3. Tenants (`/tenant`)
-  4. Property Owners (`/owner`)
-  5. Real Estate Agents (`/agent`)
-  6. Builders & Developers (`/builder`)
-  7. Property Verification Officers (`/verification`)
-  8. Finance Managers (`/finance`)
-  9. Legal Officers (`/legal`)
-  10. Marketing Managers (`/marketing`)
-  11. Analytics & AI Managers (`/analytics`)
-  12. Super Administrators (`/admin`)
-- Support Buy, Rent, Commercial, Residential, Apartments, Independent Houses, Villas, Residential Plots, Agricultural Land, Office Spaces, Warehouses, and Construction Projects across 10 Indian cities.
+EstateHub is an enterprise-grade real estate marketplace and property management platform powered by a **React + TypeScript + Vite** frontend (12 role-based dashboards) and a **Node.js + Express.js + TypeScript + PostgreSQL + Prisma ORM** backend.
 
 ---
 
 ## Technology Stack
 
-- **Core:** React 18, TypeScript, Vite
-- **Styling & Animation:** Tailwind CSS (Light & Dark modes), Framer Motion, Lucide React
-- **Routing & State:** React Router DOM, Zustand (shared cross-dashboard stores)
-- **Forms & Validation:** React Hook Form, Zod
-- **Charts & Maps:** Recharts, Leaflet, React Leaflet
-- **Notifications & Dates:** Sonner, date-fns
-- **Testing & Quality:** Vitest, Testing Library, ESLint, TypeScript (`tsc --noEmit`)
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router DOM, Zustand, Recharts, Leaflet, Framer Motion, Zod, Sonner
+- **Backend:** Node.js (LTS), Express.js, TypeScript, PostgreSQL, Prisma ORM, Prisma Migrate, Zod, Helmet, CORS, express-rate-limit, Pino structured logging, Swagger/OpenAPI
+- **AI Services (Planned):** Python FastAPI
+- **Testing & Quality:** Vitest, Supertest, Testing Library, ESLint
 
 ---
 
-## Quick Start
+## Installation & Quick Start (Windows PowerShell)
 
-```bash
-cd frontend
-cp .env.example .env
-npm install
+### 1. Install dependencies (root, frontend, and backend)
+
+```powershell
+npm run install:all
+```
+
+### 2. Configure environment variables
+
+```powershell
+Copy-Item frontend\.env.example frontend\.env
+Copy-Item backend\.env.example backend\.env
+```
+
+Edit `backend\.env` with your local PostgreSQL credentials for database `estatehub_db`.
+
+### 3. Prepare PostgreSQL, Prisma Migration & Seed
+
+```powershell
+cd backend
+npm run prisma:validate
+npm run prisma:generate
+npm run prisma:migrate -- --name init
+npm run prisma:seed
+cd ..
+```
+
+### 4. Run Frontend & Backend Together
+
+```powershell
 npm run dev
 ```
 
-### Validation Commands
+Or run individually:
 
-```bash
-cd frontend
-npm run lint
-npm run typecheck
-npm run test
-npm run build
+```powershell
+npm run dev:frontend
+npm run dev:backend
 ```
+
+### Development URLs
+
+- **Frontend:** http://localhost:5173
+- **Backend API:** http://localhost:5000
+- **Health Check:** http://localhost:5000/api/health
+- **Database Readiness:** http://localhost:5000/api/ready
+- **Swagger API Docs:** http://localhost:5000/api/docs
 
 ---
 
-## Demo Role Preview Instructions
+## Root Scripts
 
-- Open `/login` or `/role-select`, or use the **Quick 12-Role Switcher** in the header/sidebar.
-- Switch instantly between all 12 roles to test cross-dashboard workflows (e.g., Buyer creates an enquiry -> Seller replies; Tenant pays simulated rent -> Owner & Finance reflect it; Seller submits listing -> Verification Officer & Super Admin approve & publish).
+- `npm run dev` – runs frontend and backend concurrently
+- `npm run dev:frontend` / `npm run dev:backend`
+- `npm run build:frontend` / `npm run build:backend`
+- `npm run test:frontend` / `npm run test:backend`
 
 ---
 
 ## Documentation Index
 
+- [Backend README](backend/README.md)
+- [Backend Architecture](docs/BACKEND_ARCHITECTURE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [API Integration Plan](docs/API_INTEGRATION_PLAN.md)
 - [Frontend Architecture](docs/FRONTEND_ARCHITECTURE.md)
-- [Dashboard & Public Routes](docs/DASHBOARD_ROUTES.md)
-- [Future Backend API Integration Plan](docs/API_INTEGRATION_PLAN.md)
+- [Dashboard Routes](docs/DASHBOARD_ROUTES.md)
 - [Feature Inventory](docs/FEATURE_INVENTORY.md)
