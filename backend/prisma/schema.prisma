@@ -155,6 +155,7 @@ model UserProfile {
   state                 String?           @db.VarChar(100)
   address               String?           @db.Text
   companyName           String?           @map("company_name") @db.VarChar(180)
+  sellerType            String?           @map("seller_type") @db.VarChar(30)
   reraId                String?           @map("rera_id") @db.VarChar(100)
   preferredPropertyType PropertyCategory? @map("preferred_property_type")
   preferredLocation     String?           @map("preferred_location") @db.VarChar(150)

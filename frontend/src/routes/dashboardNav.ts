@@ -28,7 +28,8 @@ export const DASHBOARD_NAV: Record<UserRole, DashboardNavItem[]> = {
     { label: 'Appointments', to: '/seller/appointments', iconName: 'Calendar' },
     { label: 'Sales Management', to: '/seller/sales', iconName: 'TrendingUp' },
     { label: 'Analytics', to: '/seller/analytics', iconName: 'BarChart3' },
-    { label: 'Profile & Settings', to: '/seller/settings', iconName: 'Settings' },
+    { label: 'Seller Profile', to: '/seller/profile', iconName: 'User' },
+    { label: 'Settings', to: '/seller/settings', iconName: 'Settings' },
   ],
   TENANT: [
     { label: 'Overview', to: '/tenant', iconName: 'LayoutDashboard' },

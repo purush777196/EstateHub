@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRouter from '../modules/auth/auth.routes.js';
+import sellerProfileRouter from '../modules/seller/sellerProfile.routes.js';
 import buyerRouter from '../modules/buyer/buyer.routes.js';
 import {
   adminRouter,
@@ -17,6 +18,7 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/properties', propertiesRouter);
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/buyer', buyerRouter);
+apiRouter.use('/seller/profile', sellerProfileRouter);
 apiRouter.use('/seller', createRoleDashboardRouter('SELLER', 'Seller Dashboard'));
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
