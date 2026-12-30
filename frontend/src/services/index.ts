@@ -189,6 +189,43 @@ export const propertyService = {
     return { success: true, data: items, source: 'MOCK' };
   },
 
+  async getPropertyById(
+    id: string,
+    useMock = ENV_CONFIG.useMockApi,
+  ): Promise<ApiResponse<Property>> {
+    if (!useMock) {
+      const res = await backendApiClient.get<BackendPropertyRecord>(
+        `/properties/${encodeURIComponent(id)}`,
+        { bypassMockGuard: true },
+      );
+      if (!res.success || !res.data) {
+        return {
+          success: false,
+          statusCode: res.statusCode,
+          error: res.error,
+          errors: res.errors,
+          source: 'API',
+        };
+      }
+      return {
+        success: true,
+        data: mapBackendPropertyToUi(res.data),
+        source: 'API',
+      };
+    }
+
+    const found = usePropertyStore.getState().properties.find((p) => p.id === id);
+    if (!found) {
+      return {
+        success: false,
+        statusCode: 404,
+        error: 'Property not found',
+        source: 'MOCK',
+      };
+    }
+    return { success: true, data: found, source: 'MOCK' };
+  },
+
   async searchSaleProperties(
     params: PropertySearchParams = {},
     useMock = ENV_CONFIG.useMockApi,
