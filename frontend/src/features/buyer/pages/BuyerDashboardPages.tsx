@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Calendar,
@@ -16,7 +16,8 @@ import { PageHeader } from '@/components/common';
 import { ActivityFeed, ChartCard, DataTable, QuickActions, StatCard } from '@/components/dashboard';
 import { EMICalculator } from '@/components/financial';
 import { PropertyCard } from '@/components/property';
-import { Badge, Button, Card, EmptyState, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Input, Modal, ProgressBar, Select, StatusBadge, Textarea } from '@/components/ui';
+import { BuyerFavourites } from '@/features/buyer/components/BuyerFavourites';
 import { BuyerProfileSection } from '@/features/buyer/components/BuyerProfileSection';
 import { BuyerPropertySearch } from '@/features/buyer/components/BuyerPropertySearch';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
@@ -150,45 +151,7 @@ export const BuyerDiscoverPage: React.FC = () => {
   );
 };
 
-export const BuyerSavedPage: React.FC = () => {
-  const { properties } = usePropertyStore();
-  const { savedPropertyIds } = usePreferenceStore();
-  const [search, setSearch] = useState('');
-  const saved = properties.filter(
-    (p) =>
-      savedPropertyIds.includes(p.id) &&
-      `${p.title} ${p.city} ${p.locality}`.toLowerCase().includes(search.toLowerCase()),
-  );
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={`Saved Properties (${saved.length})`}
-        subtitle="Manage your favourite residential and commercial listings."
-        actions={
-          <Input
-            placeholder="Filter saved properties..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-64"
-          />
-        }
-      />
-      {saved.length === 0 ? (
-        <EmptyState
-          title="No saved properties"
-          description="Save properties from the marketplace to revisit and compare them anytime."
-          action={<Link to="/buyer/discover"><Button variant="secondary">Browse Marketplace</Button></Link>}
-        />
-      ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {saved.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
+export const BuyerSavedPage: React.FC = () => <BuyerFavourites />;
 
 export const BuyerComparePage: React.FC = () => <PropertyComparePage />;
 
