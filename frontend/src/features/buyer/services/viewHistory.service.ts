@@ -28,7 +28,7 @@ const MAX_VIEW_HISTORY = 12;
 
 let inMemoryTimestamps: Record<string, string> = {};
 
-function readTimestampMap(): Record<string, string> {
+export function readTimestampMap(): Record<string, string> {
   if (typeof window === 'undefined') return inMemoryTimestamps;
   try {
     const raw = window.localStorage.getItem(VIEW_TIMESTAMPS_STORAGE_KEY);

@@ -250,44 +250,6 @@ export { default as SellerEnquiriesPage } from './SellerEnquiries';
 export { default as SellerOffersPage } from './SellerOffers';
 export { default as SellerAppointmentsPage } from './SellerVisitRequests';
 
-export const SellerSalesAnalyticsPage: React.FC<{ mode: 'sales' | 'analytics' }> = ({ mode }) => {
-  const { offers, properties } = usePropertyStore();
-  const accepted = offers.filter((o) => o.status === 'ACCEPTED');
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={mode === 'sales' ? 'Sales Management' : 'Listing Performance Analytics'}
-        subtitle={mode === 'sales' ? 'Active & completed demo property sales.' : 'Conversion funnel and revenue summary.'}
-      />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-xs text-slate-500">Closed / Accepted Sales</p>
-          <p className="mt-1 text-2xl font-bold text-[#059669]">{accepted.length}</p>
-        </Card>
-        <Card>
-          <p className="text-xs text-slate-500">Total Sales Volume (Demo)</p>
-          <p className="mt-1 text-2xl font-bold">
-            {formatINR(accepted.reduce((a, b) => a + b.offerAmount, 0))}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-slate-500">Avg Views per Listing</p>
-          <p className="mt-1 text-2xl font-bold">
-            {Math.round(properties.reduce((a, b) => a + b.viewsCount, 0) / properties.length)}
-          </p>
-        </Card>
-      </div>
-      <DataTable
-        data={accepted as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'propertyTitle', header: 'Property' },
-          { key: 'buyerName', header: 'Buyer' },
-          { key: 'offerAmount', header: 'Final Price', render: (r) => formatINR(Number(r.offerAmount)) },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-        ]}
-      />
-    </div>
-  );
-};
+export { default as SellerSalesAnalyticsPage } from './SellerAnalytics';
 
 export const SellerSettingsPage: React.FC = () => <UserProfileSettingsPage />;
