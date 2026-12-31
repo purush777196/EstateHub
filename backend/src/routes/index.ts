@@ -25,6 +25,7 @@ import {
   notificationsRouter,
 } from '../modules/dashboards/dashboard.routes.js';
 import campaignRouter from '../modules/marketing/campaign.routes.js';
+import campaignLifecycleRouter from '../modules/marketing/campaignLifecycle.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
 import applicationStatusRouter from '../modules/tenant/applicationStatus.routes.js';
 import leaseRenewalRouter from '../modules/tenant/leaseRenewal.routes.js';
@@ -95,6 +96,7 @@ apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER',
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
+apiRouter.use('/marketing/campaigns', campaignLifecycleRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/admin', adminRouter);

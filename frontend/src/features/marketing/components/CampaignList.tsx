@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Megaphone, RotateCcw, Search } from 'lucide-react';
+import { Calendar, Megaphone, Pencil, RotateCcw, Search } from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from '@/components/ui';
+import { CampaignStatusActions } from '@/features/marketing/components/CampaignStatusActions';
 import type { MarketingCampaign } from '@/types';
 import { formatINR } from '@/utils';
 
@@ -18,12 +19,16 @@ const STATUS_BADGE_CONFIG: Record<
 export interface CampaignListProps {
   campaigns: MarketingCampaign[];
   loading?: boolean;
+  onEditCampaign?: (campaign: MarketingCampaign) => void;
+  onStatusUpdated?: (campaign: MarketingCampaign) => void;
   onToggleStatus?: (campaign: MarketingCampaign) => void;
 }
 
 export const CampaignList: React.FC<CampaignListProps> = ({
   campaigns,
   loading = false,
+  onEditCampaign,
+  onStatusUpdated,
   onToggleStatus,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,16 +146,41 @@ export const CampaignList: React.FC<CampaignListProps> = ({
                   </div>
                 </div>
 
-                {onToggleStatus && (c.status === 'ACTIVE' || c.status === 'PAUSED' || c.status === 'DRAFT') && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onToggleStatus(c)}
-                  >
-                    {c.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-                  </Button>
-                )}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {onEditCampaign &&
+                    c.status !== 'COMPLETED' &&
+                    c.status !== 'ARCHIVED' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEditCampaign(c)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" /> Edit Campaign
+                      </Button>
+                    )}
+
+                  {onStatusUpdated ? (
+                    <CampaignStatusActions
+                      campaign={c}
+                      onStatusUpdated={onStatusUpdated}
+                    />
+                  ) : (
+                    onToggleStatus &&
+                    (c.status === 'ACTIVE' ||
+                      c.status === 'PAUSED' ||
+                      c.status === 'DRAFT') && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onToggleStatus(c)}
+                      >
+                        {c.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                      </Button>
+                    )
+                  )}
+                </div>
               </Card>
             );
           })}
