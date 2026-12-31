@@ -15,6 +15,7 @@ import {
   Skeleton,
 } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
+import { ApplyRentalButton } from '@/features/tenant/components/ApplyRentalButton';
 import { RentalFilters } from '@/features/tenant/components/RentalFilters';
 import { SaveRentalButton } from '@/features/tenant/components/SaveRentalButton';
 import { useRentalSearch } from '@/features/tenant/hooks/useRentalSearch';
@@ -130,15 +131,17 @@ export const RentalDiscovery: React.FC<{ pageSize?: number }> = ({ pageSize = 9 
                   property={prop}
                   favouriteControl={<SaveRentalButton propertyId={prop.id} />}
                 />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => void openRentalDetails(prop.id)}
-                >
-                  <Eye className="h-3.5 w-3.5" /> View Rental Details
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void openRentalDetails(prop.id)}
+                  >
+                    <Eye className="h-3.5 w-3.5" /> View Rental Details
+                  </Button>
+                  <ApplyRentalButton property={prop} />
+                </div>
               </div>
             ))}
           </div>

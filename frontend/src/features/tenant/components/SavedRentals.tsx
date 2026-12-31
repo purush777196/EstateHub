@@ -10,6 +10,7 @@ import {
   Input,
   Skeleton,
 } from '@/components/ui';
+import { ApplyRentalButton } from '@/features/tenant/components/ApplyRentalButton';
 import { SaveRentalButton } from '@/features/tenant/components/SaveRentalButton';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
 import { formatINR } from '@/utils';
@@ -123,15 +124,17 @@ export const SavedRentals: React.FC<SavedRentalsProps> = ({
                   {rental.isAvailable ? 'Available' : 'Unavailable'}
                 </Badge>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={() => void removeSavedRental(rental.id)}
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Remove from Saved Rentals
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void removeSavedRental(rental.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove from Saved Rentals
+                </Button>
+                <ApplyRentalButton property={rental} />
+              </div>
             </div>
           ))}
         </div>

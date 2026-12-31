@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
@@ -84,50 +85,16 @@ export const TenantDiscoverPage: React.FC = () => {
 };
 
 export const TenantApplicationsPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, rentalApplications, submitRentalApplication, transitionRentalApplication } =
-    usePropertyStore();
-  const rentProps = properties.filter((p) => p.intent === 'RENT');
-  const [propId, setPropId] = useState(rentProps[0]?.id ?? '');
-  const [moveInDate, setMoveInDate] = useState('2027-02-01');
-  const [employment, setEmployment] = useState('Software Engineer at TechCorp');
+  const { rentalApplications, transitionRentalApplication } = usePropertyStore();
 
   return (
     <div className="space-y-6">
       <PageHeader title="Rental Applications" subtitle="Apply for rental units or withdraw pending applications." />
-      <Card>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const res = submitRentalApplication({
-              propertyId: propId,
-              tenantId: currentUser?.id ?? 'tenant-001',
-              tenantName: currentUser?.name ?? 'Demo Tenant',
-              moveInDate,
-              leaseDurationMonths: 11,
-              occupantsCount: 2,
-              employmentInfo: employment,
-            });
-            if (res.ok) toast.success(res.message);
-          }}
-          className="grid gap-3 md:grid-cols-4"
-        >
-          <Select value={propId} onChange={(e) => setPropId(e.target.value)} className="md:col-span-2">
-            {rentProps.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title} ({formatINR(p.price, 'RENT')})
-              </option>
-            ))}
-          </Select>
-          <Input type="date" value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} />
-          <Button type="submit" variant="secondary">Apply for Rental</Button>
-          <Input
-            value={employment}
-            onChange={(e) => setEmployment(e.target.value)}
-            placeholder="Employment / Occupation info"
-            className="md:col-span-4"
-          />
-        </form>
+      <Card className="space-y-3">
+        <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          Submit Rental Application
+        </h3>
+        <RentalApplicationForm />
       </Card>
 
       <DataTable
