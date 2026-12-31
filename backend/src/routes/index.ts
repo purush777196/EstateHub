@@ -14,6 +14,7 @@ import {
 } from '../modules/dashboards/dashboard.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
 import rentalSearchRouter from '../modules/tenant/rentalSearch.routes.js';
+import savedRentalsRouter from '../modules/tenant/savedRentals.routes.js';
 import tenantProfileRouter from '../modules/tenant/tenantProfile.routes.js';
 import healthRouter from './health.routes.js';
 
@@ -32,6 +33,7 @@ apiRouter.use('/seller', sellerAnalyticsRouter);
 apiRouter.use('/seller', createRoleDashboardRouter('SELLER', 'Seller Dashboard'));
 apiRouter.use('/tenant/profile', tenantProfileRouter);
 apiRouter.use('/tenant/rentals', rentalSearchRouter);
+apiRouter.use('/tenant/saved-rentals', savedRentalsRouter);
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));

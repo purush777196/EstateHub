@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import { CATEGORY_LABELS } from '@/constants';
 import { RentalFilters } from '@/features/tenant/components/RentalFilters';
+import { SaveRentalButton } from '@/features/tenant/components/SaveRentalButton';
 import { useRentalSearch } from '@/features/tenant/hooks/useRentalSearch';
 import { formatArea, formatINR } from '@/utils';
 
@@ -125,7 +126,10 @@ export const RentalDiscovery: React.FC<{ pageSize?: number }> = ({ pageSize = 9 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((prop) => (
               <div key={prop.id} className="space-y-2">
-                <PropertyCard property={prop} />
+                <PropertyCard
+                  property={prop}
+                  favouriteControl={<SaveRentalButton propertyId={prop.id} />}
+                />
                 <Button
                   type="button"
                   size="sm"
