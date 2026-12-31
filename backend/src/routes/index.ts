@@ -23,6 +23,7 @@ import tenantAgreementRouter from '../modules/tenant/tenantAgreement.routes.js';
 import tenantMaintenanceRouter from '../modules/tenant/tenantMaintenance.routes.js';
 import tenantPaymentRouter from '../modules/tenant/tenantPayment.routes.js';
 import tenantProfileRouter from '../modules/tenant/tenantProfile.routes.js';
+import verificationProfileRouter from '../modules/verification/verificationProfile.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -52,6 +53,7 @@ apiRouter.use('/owner/properties', ownerPortfolioRouter);
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
+apiRouter.use('/verification/profile', verificationProfileRouter);
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
