@@ -37,6 +37,7 @@ import {
   createRoleDashboardRouter,
   notificationsRouter,
 } from '../modules/dashboards/dashboard.routes.js';
+import marketAnalyticsRouter from '../modules/analytics/marketAnalytics.routes.js';
 import advertisementRouter from '../modules/marketing/advertisement.routes.js';
 import audienceRouter from '../modules/marketing/audience.routes.js';
 import campaignRouter from '../modules/marketing/campaign.routes.js';
@@ -186,6 +187,7 @@ apiRouter.use('/marketing/leads', marketingLeadRouter);
 apiRouter.use('/marketing/performance', performanceRouter);
 apiRouter.use('/marketing/reports', marketingReportRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
+apiRouter.use('/analytics', marketAnalyticsRouter);
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/admin', adminRouter);
 
