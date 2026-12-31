@@ -44,6 +44,7 @@ import campaignBudgetRouter from '../modules/marketing/campaignBudget.routes.js'
 import campaignLifecycleRouter from '../modules/marketing/campaignLifecycle.routes.js';
 import featuredPropertyRouter from '../modules/marketing/featuredProperty.routes.js';
 import marketingLeadRouter from '../modules/marketing/marketingLead.routes.js';
+import marketingReportRouter from '../modules/marketing/marketingReport.routes.js';
 import performanceRouter from '../modules/marketing/performance.routes.js';
 import promotionRouter from '../modules/marketing/promotion.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
@@ -169,6 +170,7 @@ apiRouter.use('/marketing/advertisements', advertisementRouter);
 apiRouter.use('/marketing/audiences', audienceRouter);
 apiRouter.use('/marketing/leads', marketingLeadRouter);
 apiRouter.use('/marketing/performance', performanceRouter);
+apiRouter.use('/marketing/reports', marketingReportRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/admin', adminRouter);
