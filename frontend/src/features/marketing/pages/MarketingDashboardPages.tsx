@@ -9,6 +9,7 @@ import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal
 import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignLeads } from '@/features/marketing/components/CampaignLeads';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
+import { CampaignPerformance } from '@/features/marketing/components/CampaignPerformance';
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
 import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
 import { FeaturedPropertyManager } from '@/features/marketing/components/FeaturedPropertyManager';
@@ -160,6 +161,7 @@ export const MarketingAnalyticsPage: React.FC = () => {
         xKey="channel"
         series={[{ key: 'leads', label: 'Leads', color: '#059669' }]}
       />
+      <CampaignPerformance />
       <CampaignLeads />
     </div>
   );
