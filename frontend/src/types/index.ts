@@ -278,11 +278,24 @@ export interface MaintenanceRequest {
   tenantId: string;
   tenantName: string;
   ownerId: string;
-  category: 'PLUMBING' | 'ELECTRICAL' | 'HVAC' | 'STRUCTURAL' | 'APPLIANCE' | 'GENERAL';
+  agreementId?: string;
+  ownerName?: string;
+  category:
+    | 'PLUMBING'
+    | 'ELECTRICAL'
+    | 'CLEANING'
+    | 'REPAIRS'
+    | 'OTHER'
+    | 'HVAC'
+    | 'STRUCTURAL'
+    | 'APPLIANCE'
+    | 'GENERAL';
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   title: string;
   description: string;
   status: MaintenanceStatus;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
   assignedVendor?: string;
   estimatedCost?: number;
   createdAt: string;
