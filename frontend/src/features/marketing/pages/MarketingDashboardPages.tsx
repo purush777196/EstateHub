@@ -2,18 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Megaphone, MousePointerClick, Sparkles, Target, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
-import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
+import { ChartCard, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input } from '@/components/ui';
 import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal';
 import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
 import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
+import { FeaturedPropertyManager } from '@/features/marketing/components/FeaturedPropertyManager';
 import { campaignService } from '@/features/marketing/services/campaign.service';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { MarketingCampaign } from '@/types';
-import { formatINR } from '@/utils';
 
 export const MarketingOverviewPage: React.FC = () => {
   const campaigns = usePropertyStore((s) => s.campaigns);
@@ -119,8 +119,6 @@ export const MarketingCampaignsPage: React.FC = () => {
 };
 
 export const MarketingFeaturedPromosPage: React.FC = () => {
-  const { properties, toggleFeaturedProperty } = usePropertyStore();
-  const published = properties.filter((p) => p.listingStatus === 'PUBLISHED');
   const [promoCode, setPromoCode] = useState('ESTATE2027');
   const [promoDiscount, setPromoDiscount] = useState('15% Fee Waiver');
   const [promos, setPromos] = useState([
@@ -156,35 +154,7 @@ export const MarketingFeaturedPromosPage: React.FC = () => {
           ))}
         </div>
       </Card>
-      <DataTable
-        data={published as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'title', header: 'Property', sortable: true },
-          { key: 'city', header: 'City' },
-          { key: 'price', header: 'Price', render: (r) => formatINR(Number(r.price)) },
-          {
-            key: 'isFeatured',
-            header: 'Featured Status',
-            render: (r) => <Badge variant={r.isFeatured ? 'gold' : 'default'}>{r.isFeatured ? 'Featured' : 'Standard'}</Badge>,
-          },
-          {
-            key: 'toggle',
-            header: 'Action',
-            render: (r) => (
-              <Button
-                size="sm"
-                variant={r.isFeatured ? 'outline' : 'secondary'}
-                onClick={() => {
-                  toggleFeaturedProperty(String(r.id), !r.isFeatured);
-                  toast.success(!r.isFeatured ? 'Added to Featured Showcase.' : 'Removed from Featured Showcase.');
-                }}
-              >
-                {r.isFeatured ? 'Remove Featured' : 'Make Featured'}
-              </Button>
-            ),
-          },
-        ]}
-      />
+      <FeaturedPropertyManager />
     </div>
   );
 };
