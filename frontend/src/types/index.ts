@@ -267,6 +267,8 @@ export interface RentalAgreement {
   endDate: string;
   status: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'RENEWAL_REQUESTED';
   terms: string;
+  documentUrl?: string;
+  documentName?: string;
 }
 
 export interface MaintenanceRequest {
