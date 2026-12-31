@@ -28,6 +28,7 @@ import builderProfileRouter from '../modules/builder/builderProfile.routes.js';
 import builderProjectsRouter from '../modules/builder/builderProjects.routes.js';
 import builderMediaRouter from '../modules/builder/builderMedia.routes.js';
 import builderTowersRouter from '../modules/builder/builderTowers.routes.js';
+import builderUnitsRouter from '../modules/builder/builderUnits.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -114,6 +115,7 @@ apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Da
 apiRouter.use('/builder/profile', builderProfileRouter);
 apiRouter.use('/builder/projects/:projectId/media', builderMediaRouter);
 apiRouter.use('/builder/projects/:projectId/towers', builderTowersRouter);
+apiRouter.use('/builder/projects/:projectId/units', builderUnitsRouter);
 apiRouter.use('/builder/projects', builderProjectsRouter);
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
 apiRouter.use('/verification/profile', verificationProfileRouter);
