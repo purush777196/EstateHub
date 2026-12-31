@@ -119,6 +119,14 @@ enum RentalApplicationStatus {
   WITHDRAWN
 }
 
+enum RentalAgreementStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  RENEWAL_REQUESTED
+  TERMINATED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -148,8 +156,10 @@ model User {
   offerEvents     OfferTimelineEvent[]
   buyerPurchases  PropertyPurchase[]    @relation("BuyerPurchases")
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
-  tenantApps      RentalApplication[]   @relation("TenantApplications")
-  ownerApps       RentalApplication[]   @relation("OwnerRentalApplications")
+  tenantApps       RentalApplication[]   @relation("TenantApplications")
+  ownerApps        RentalApplication[]   @relation("OwnerRentalApplications")
+  tenantAgreements RentalAgreement[]     @relation("TenantAgreements")
+  ownerAgreements  RentalAgreement[]     @relation("OwnerRentalAgreements")
 
   @@index([role, status])
   @@map("users")
@@ -245,8 +255,9 @@ model Property {
   enquiries    PropertyEnquiry[]
   visits       PropertyVisit[]
   offers       PurchaseOffer[]
-  purchases    PropertyPurchase[]
-  rentalApps   RentalApplication[]
+  purchases        PropertyPurchase[]
+  rentalApps       RentalApplication[]
+  rentalAgreements RentalAgreement[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -535,4 +546,31 @@ model RentalApplication {
   @@index([ownerId, status])
   @@index([propertyId, tenantId])
   @@map("rental_applications")
+}
+
+model RentalAgreement {
+  id              String                @id @default(uuid()) @db.Uuid
+  propertyId      String                @map("property_id") @db.Uuid
+  tenantId        String                @map("tenant_id") @db.Uuid
+  ownerId         String                @map("owner_id") @db.Uuid
+  monthlyRent     Decimal               @map("monthly_rent") @db.Decimal(15, 2)
+  securityDeposit Decimal               @map("security_deposit") @db.Decimal(15, 2)
+  startDate       DateTime              @map("start_date") @db.Date
+  endDate         DateTime              @map("end_date") @db.Date
+  status          RentalAgreementStatus @default(ACTIVE)
+  terms           String                @db.Text
+  documentUrl     String?               @map("document_url") @db.VarChar(600)
+  documentName    String?               @map("document_name") @db.VarChar(255)
+  documentContent Bytes?                @map("document_content")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant   User     @relation("TenantAgreements", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner    User     @relation("OwnerRentalAgreements", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([ownerId, status])
+  @@index([propertyId])
+  @@map("rental_agreements")
 }

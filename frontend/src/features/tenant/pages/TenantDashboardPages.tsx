@@ -14,6 +14,7 @@ import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea 
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
+import { TenantAgreements } from '@/features/tenant/components/TenantAgreements';
 import { TenantApplications } from '@/features/tenant/components/TenantApplications';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
@@ -103,42 +104,7 @@ export const TenantApplicationsPage: React.FC = () => {
   );
 };
 
-export const TenantRentalAgreementPage: React.FC = () => {
-  const { rentalAgreements, requestLeaseRenewal } = usePropertyStore();
-  return (
-    <div className="space-y-6">
-      <PageHeader title="My Rental & Agreements" subtitle="Review lease terms, expiry reminders, and submit renewal requests." />
-      <div className="grid gap-4 md:grid-cols-2">
-        {rentalAgreements.slice(0, 6).map((agr) => (
-          <Card key={agr.id} className="space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-bold">{agr.propertyTitle}</h3>
-                <p className="text-xs text-slate-500">Owner: {agr.ownerName}</p>
-              </div>
-              <StatusBadge status={agr.status} />
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">{agr.terms}</p>
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-              <span>Term: {agr.startDate} &rarr; {agr.endDate}</span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={agr.status === 'RENEWAL_REQUESTED'}
-                onClick={() => {
-                  const res = requestLeaseRenewal(agr.id);
-                  if (res.ok) toast.success(res.message);
-                }}
-              >
-                Request Renewal
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-};
+export const TenantRentalAgreementPage: React.FC = () => <TenantAgreements />;
 
 export const TenantPaymentsPage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);
