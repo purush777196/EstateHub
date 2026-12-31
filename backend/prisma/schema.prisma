@@ -111,6 +111,14 @@ enum MilestoneStatus {
   COMPLETED
 }
 
+enum RentalApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -140,6 +148,8 @@ model User {
   offerEvents     OfferTimelineEvent[]
   buyerPurchases  PropertyPurchase[]    @relation("BuyerPurchases")
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
+  tenantApps      RentalApplication[]   @relation("TenantApplications")
+  ownerApps       RentalApplication[]   @relation("OwnerRentalApplications")
 
   @@index([role, status])
   @@map("users")
@@ -236,6 +246,7 @@ model Property {
   visits       PropertyVisit[]
   offers       PurchaseOffer[]
   purchases    PropertyPurchase[]
+  rentalApps   RentalApplication[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -497,4 +508,31 @@ model PurchaseMilestone {
 
   @@index([purchaseId, sortOrder])
   @@map("purchase_milestones")
+}
+
+model RentalApplication {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  propertyId          String                  @map("property_id") @db.Uuid
+  tenantId            String                  @map("tenant_id") @db.Uuid
+  ownerId             String                  @map("owner_id") @db.Uuid
+  moveInDate          DateTime                @map("move_in_date") @db.Date
+  leaseDurationMonths Int                     @map("lease_duration_months")
+  occupantsCount      Int                     @map("occupants_count")
+  monthlyRent         Decimal                 @map("monthly_rent") @db.Decimal(15, 2)
+  employmentInfo      String                  @map("employment_info") @db.VarChar(300)
+  applicantName       String                  @map("applicant_name") @db.VarChar(150)
+  applicantPhone      String                  @map("applicant_phone") @db.VarChar(30)
+  message             String?                 @db.Text
+  status              RentalApplicationStatus @default(SUBMITTED)
+  createdAt           DateTime                @default(now()) @map("created_at")
+  updatedAt           DateTime                @updatedAt @map("updated_at")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant   User     @relation("TenantApplications", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner    User     @relation("OwnerRentalApplications", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([ownerId, status])
+  @@index([propertyId, tenantId])
+  @@map("rental_applications")
 }

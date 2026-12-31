@@ -25,6 +25,7 @@ import { PropertyEnquiryForm } from '@/features/buyer/components/PropertyEnquiry
 import { PurchaseOfferForm } from '@/features/buyer/components/PurchaseOfferForm';
 import { ScheduleVisitForm } from '@/features/buyer/components/ScheduleVisitForm';
 import { viewHistoryService } from '@/features/buyer/services/viewHistory.service';
+import { ApplyRentalButton } from '@/features/tenant/components/ApplyRentalButton';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import { formatArea, formatINR } from '@/utils';
@@ -138,10 +139,12 @@ export const PropertyDetailsPage: React.FC = () => {
             >
               <Share2 className="h-4 w-4" /> Share
             </Button>
-            {property.intent !== 'RENT' && (
+            {property.intent !== 'RENT' ? (
               <Button size="sm" variant="primary" onClick={() => setOfferModalOpen(true)}>
                 Make Offer
               </Button>
+            ) : (
+              <ApplyRentalButton property={property} variant="primary" />
             )}
           </div>
         </div>
