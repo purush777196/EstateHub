@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable } from '@/components/dashboard';
 import { Button, Card, Input, Modal, Select, StatusBadge } from '@/components/ui';
 import { backendApiClient } from '@/services/apiClient';
+
+type ProjectStatus = 'PLANNED' | 'ONGOING' | 'COMPLETED' | 'ON_HOLD';
 
 interface BuilderProject {
   id: string;
@@ -14,7 +16,7 @@ interface BuilderProject {
   projectType: string;
   totalUnits: number;
   expectedCompletionDate: string;
-  status: string;
+  status: ProjectStatus;
 }
 
 export const BuilderProjects: React.FC = () => {
@@ -29,6 +31,12 @@ export const BuilderProjects: React.FC = () => {
   const [projectType, setProjectType] = useState('RESIDENTIAL');
   const [totalUnits, setTotalUnits] = useState('100');
   const [expectedCompletionDate, setExpectedCompletionDate] = useState('');
+
+  const [editing, setEditing] = useState<BuilderProject | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editLocation, setEditLocation] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editStatus, setEditStatus] = useState<ProjectStatus>('PLANNED');
 
   const loadProjects = async () => {
     setLoading(true);
@@ -76,11 +84,40 @@ export const BuilderProjects: React.FC = () => {
     }
   };
 
+  const openEdit = (project: BuilderProject) => {
+    setEditing(project);
+    setEditName(project.name);
+    setEditLocation(project.location);
+    setEditDescription(project.description);
+    setEditStatus(project.status);
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    try {
+      const result = await backendApiClient.patch<BuilderProject>(`/builder/projects/${editing.id}`, {
+        name: editName.trim(),
+        location: editLocation.trim(),
+        description: editDescription.trim(),
+        status: editStatus,
+      });
+      if (!result.success || !result.data) {
+        throw new Error(result.errors?.[0]?.message || result.error || 'Could not update project');
+      }
+      setProjects((prev) => prev.map((p) => (p.id === editing.id ? result.data! : p)));
+      toast.success('Project updated.');
+      setEditing(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update project');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Construction Projects"
-        subtitle="Create and view your real estate construction projects."
+        subtitle="Create, edit, and manage the status of your construction projects."
         actions={
           <Button variant="secondary" onClick={() => setModalOpen(true)}>
             <Plus className="h-4 w-4" /> New Project
@@ -105,6 +142,15 @@ export const BuilderProjects: React.FC = () => {
             { key: 'totalUnits', header: 'Total Units' },
             { key: 'expectedCompletionDate', header: 'Expected Completion' },
             { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
+            {
+              key: 'actions',
+              header: 'Actions',
+              render: (r) => (
+                <Button size="sm" variant="outline" onClick={() => openEdit(r as unknown as BuilderProject)}>
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </Button>
+              ),
+            },
           ]}
         />
       )}
@@ -124,6 +170,21 @@ export const BuilderProjects: React.FC = () => {
           <Input type="number" placeholder="Total Units *" value={totalUnits} onChange={(e) => setTotalUnits(e.target.value)} required />
           <Input type="date" value={expectedCompletionDate} onChange={(e) => setExpectedCompletionDate(e.target.value)} required />
           <Button type="submit" variant="secondary" className="w-full">Create Project</Button>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit Construction Project">
+        <form onSubmit={(e) => void handleUpdate(e)} className="space-y-3">
+          <Input label="Project Name" value={editName} onChange={(e) => setEditName(e.target.value)} required />
+          <Input label="Location" value={editLocation} onChange={(e) => setEditLocation(e.target.value)} required />
+          <Input label="Description" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} required />
+          <Select value={editStatus} onChange={(e) => setEditStatus(e.target.value as ProjectStatus)}>
+            <option value="PLANNED">Planned</option>
+            <option value="ONGOING">Ongoing</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="ON_HOLD">On Hold</option>
+          </Select>
+          <Button type="submit" variant="secondary" className="w-full">Save Changes</Button>
         </form>
       </Modal>
     </div>
