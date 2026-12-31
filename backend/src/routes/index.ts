@@ -66,6 +66,7 @@ import legalReviewQueueRouter from '../modules/legal/legalReviewQueue.routes.js'
 import legalComplianceRouter from '../modules/legal/legalCompliance.routes.js';
 import legalDisputeRouter from '../modules/legal/legalDispute.routes.js';
 import legalExpiryReminderRouter from '../modules/legal/legalExpiryReminder.routes.js';
+import legalAuditReportRouter from '../modules/legal/legalAuditReport.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -139,6 +140,7 @@ apiRouter.use('/legal/reviews', legalReviewQueueRouter);
 apiRouter.use('/legal/compliance', legalComplianceRouter);
 apiRouter.use('/legal/disputes', legalDisputeRouter);
 apiRouter.use('/legal/expiry-reminders', legalExpiryReminderRouter);
+apiRouter.use('/legal/reports', legalAuditReportRouter);
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
