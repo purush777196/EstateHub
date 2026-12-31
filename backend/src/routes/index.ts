@@ -12,6 +12,7 @@ import ownerOccupancyRouter from '../modules/owner/ownerOccupancy.routes.js';
 import ownerTenantsRouter from '../modules/owner/ownerTenants.routes.js';
 import ownerApplicationsRouter from '../modules/owner/ownerApplications.routes.js';
 import ownerRentCollectionRouter from '../modules/owner/ownerRentCollection.routes.js';
+import ownerRemindersRouter from '../modules/owner/ownerReminders.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -49,6 +50,7 @@ apiRouter.use('/owner/occupancy', ownerOccupancyRouter);
 apiRouter.use('/owner/tenants', ownerTenantsRouter);
 apiRouter.use('/owner/applications', ownerApplicationsRouter);
 apiRouter.use('/owner/rent-collection', ownerRentCollectionRouter);
+apiRouter.use('/owner/overdue-rent', ownerRemindersRouter);
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
