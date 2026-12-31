@@ -6,7 +6,7 @@ import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { RentalYieldCalculator } from '@/components/financial';
 import { Badge, Button, Card, Input, Modal, Select, StatusBadge } from '@/components/ui';
 import { SUPPORTED_CITIES } from '@/constants';
-import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
+import { OwnerProfile } from './OwnerProfile';
 import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import { formatINR } from '@/utils';
@@ -423,4 +423,4 @@ export const OwnerExpensesAnalyticsPage: React.FC = () => {
   );
 };
 
-export const OwnerSettingsPage: React.FC = () => <UserProfileSettingsPage />;
+export const OwnerSettingsPage: React.FC = () => <OwnerProfile />;
