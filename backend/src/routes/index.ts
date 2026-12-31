@@ -29,6 +29,7 @@ import builderProjectsRouter from '../modules/builder/builderProjects.routes.js'
 import builderMediaRouter from '../modules/builder/builderMedia.routes.js';
 import builderTowersRouter from '../modules/builder/builderTowers.routes.js';
 import builderUnitsRouter from '../modules/builder/builderUnits.routes.js';
+import builderReservationsRouter from '../modules/builder/builderReservations.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -84,6 +85,7 @@ apiRouter.use('/builder/profile', builderProfileRouter);
 apiRouter.use('/builder/projects/:projectId/media', builderMediaRouter);
 apiRouter.use('/builder/projects/:projectId/towers', builderTowersRouter);
 apiRouter.use('/builder/projects/:projectId/units', builderUnitsRouter);
+apiRouter.use('/builder/projects/:projectId/reservations', builderReservationsRouter);
 apiRouter.use('/builder/projects', builderProjectsRouter);
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
