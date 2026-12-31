@@ -19,6 +19,7 @@ import rentalSearchRouter from '../modules/tenant/rentalSearch.routes.js';
 import savedRentalsRouter from '../modules/tenant/savedRentals.routes.js';
 import tenantProfileRouter from '../modules/tenant/tenantProfile.routes.js';
 import verificationProfileRouter from '../modules/verification/verificationProfile.routes.js';
+import verificationRequestRouter from '../modules/verification/verificationRequest.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -44,6 +45,7 @@ apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Ow
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
 apiRouter.use('/verification/profile', verificationProfileRouter);
+apiRouter.use('/verification/requests', verificationRequestRouter);
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));

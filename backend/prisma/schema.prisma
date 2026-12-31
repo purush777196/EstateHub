@@ -119,6 +119,23 @@ enum RentalApplicationStatus {
   WITHDRAWN
 }
 
+enum VerificationStatus {
+  PENDING
+  IN_REVIEW
+  DOCUMENTS_REQUIRED
+  INSPECTION_SCHEDULED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum VerificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -150,6 +167,8 @@ model User {
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
   tenantApps      RentalApplication[]   @relation("TenantApplications")
   ownerApps       RentalApplication[]   @relation("OwnerRentalApplications")
+  requestedVerifications VerificationRequest[] @relation("VerificationRequester")
+  assignedVerifications  VerificationRequest[] @relation("VerificationOfficer")
 
   @@index([role, status])
   @@map("users")
@@ -247,6 +266,7 @@ model Property {
   offers       PurchaseOffer[]
   purchases    PropertyPurchase[]
   rentalApps   RentalApplication[]
+  verificationRequests VerificationRequest[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -535,4 +555,28 @@ model RentalApplication {
   @@index([ownerId, status])
   @@index([propertyId, tenantId])
   @@map("rental_applications")
+}
+
+model VerificationRequest {
+  id                String               @id @default(uuid()) @db.Uuid
+  propertyId        String               @map("property_id") @db.Uuid
+  requesterId       String               @map("requester_id") @db.Uuid
+  assignedOfficerId String?              @map("assigned_officer_id") @db.Uuid
+  status            VerificationStatus   @default(PENDING)
+  priority          VerificationPriority @default(MEDIUM)
+  notes             String?              @db.Text
+  submittedAt       DateTime             @default(now()) @map("submitted_at")
+  decidedAt         DateTime?            @map("decided_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  property        Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  requester       User     @relation("VerificationRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignedOfficer User?    @relation("VerificationOfficer", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority])
+  @@index([propertyId, status])
+  @@index([requesterId])
+  @@index([assignedOfficerId])
+  @@map("verification_requests")
 }
