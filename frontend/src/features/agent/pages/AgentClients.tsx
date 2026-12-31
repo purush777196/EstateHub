@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable } from '@/components/dashboard';
-import { Button, Card, Input, Modal } from '@/components/ui';
+import { Button, Card, Input, Modal, Select } from '@/components/ui';
 import { backendApiClient } from '@/services/apiClient';
+
+interface ClientPreferences {
+  preferredLocation?: string;
+  propertyType?: string;
+  budgetMin?: number;
+  budgetMax?: number;
+}
 
 interface AgentClient {
   id: string;
@@ -12,6 +19,7 @@ interface AgentClient {
   phone: string;
   email: string;
   notes: string;
+  preferences?: ClientPreferences | null;
 }
 
 export const AgentClients: React.FC = () => {
@@ -25,6 +33,12 @@ export const AgentClients: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
+
+  const [prefClient, setPrefClient] = useState<AgentClient | null>(null);
+  const [preferredLocation, setPreferredLocation] = useState('');
+  const [propertyType, setPropertyType] = useState('APARTMENT');
+  const [budgetMin, setBudgetMin] = useState('');
+  const [budgetMax, setBudgetMax] = useState('');
 
   const loadClients = async (searchValue = search) => {
     setLoading(true);
@@ -71,6 +85,50 @@ export const AgentClients: React.FC = () => {
     }
   };
 
+  const openPreferences = (client: AgentClient) => {
+    setPrefClient(client);
+    setPreferredLocation(client.preferences?.preferredLocation ?? '');
+    setPropertyType(client.preferences?.propertyType ?? 'APARTMENT');
+    setBudgetMin(client.preferences?.budgetMin !== undefined ? String(client.preferences.budgetMin) : '');
+    setBudgetMax(client.preferences?.budgetMax !== undefined ? String(client.preferences.budgetMax) : '');
+  };
+
+  const savePreferences = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prefClient) return;
+    try {
+      const result = await backendApiClient.put<AgentClient>(`/agent/clients/${prefClient.id}/preferences`, {
+        preferredLocation: preferredLocation.trim(),
+        propertyType,
+        ...(budgetMin ? { budgetMin: Number(budgetMin) } : {}),
+        ...(budgetMax ? { budgetMax: Number(budgetMax) } : {}),
+      });
+      if (!result.success || !result.data) {
+        throw new Error(result.errors?.[0]?.message || result.error || 'Could not save preferences');
+      }
+      setClients((prev) => prev.map((c) => (c.id === prefClient.id ? result.data! : c)));
+      toast.success('Property preferences saved.');
+      setPrefClient(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save preferences');
+    }
+  };
+
+  const deletePreferences = async () => {
+    if (!prefClient) return;
+    try {
+      const result = await backendApiClient.delete<AgentClient>(`/agent/clients/${prefClient.id}/preferences`);
+      if (!result.success || !result.data) {
+        throw new Error(result.errors?.[0]?.message || result.error || 'Could not delete preferences');
+      }
+      setClients((prev) => prev.map((c) => (c.id === prefClient.id ? result.data! : c)));
+      toast.success('Preferences cleared.');
+      setPrefClient(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete preferences');
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       const result = await backendApiClient.delete(`/agent/clients/${id}`);
@@ -88,7 +146,7 @@ export const AgentClients: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Client Relationship Management"
-        subtitle="Manage your client list, contact details, and notes."
+        subtitle="Manage your client list, contact details, and property preferences."
         actions={
           <Button variant="secondary" onClick={() => setModalOpen(true)}>
             <Plus className="h-4 w-4" /> Add Client
@@ -129,15 +187,35 @@ export const AgentClients: React.FC = () => {
             { key: 'name', header: 'Name', sortable: true },
             { key: 'phone', header: 'Phone' },
             { key: 'email', header: 'Email' },
-            { key: 'notes', header: 'Notes' },
+            {
+              key: 'preferences',
+              header: 'Preferences',
+              render: (r) => {
+                const pref = (r as unknown as AgentClient).preferences;
+                if (!pref) return <span className="text-xs text-slate-400">Not set</span>;
+                return (
+                  <span className="text-xs text-slate-700">
+                    {[pref.propertyType, pref.preferredLocation].filter(Boolean).join(' • ')}
+                  </span>
+                );
+              },
+            },
             {
               key: 'actions',
               header: 'Actions',
-              render: (r) => (
-                <Button size="sm" variant="outline" onClick={() => void handleDelete(String(r.id))}>
-                  <Trash2 className="h-4 w-4" /> Delete
-                </Button>
-              ),
+              render: (r) => {
+                const client = r as unknown as AgentClient;
+                return (
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => openPreferences(client)}>
+                      <SlidersHorizontal className="h-4 w-4" /> Preferences
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => void handleDelete(client.id)}>
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </Button>
+                  </div>
+                );
+              },
             },
           ]}
         />
@@ -150,6 +228,48 @@ export const AgentClients: React.FC = () => {
           <Input type="email" placeholder="Email *" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Input placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           <Button type="submit" variant="secondary" className="w-full">Save Client</Button>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(prefClient)}
+        onClose={() => setPrefClient(null)}
+        title={`Property Preferences: ${prefClient?.name ?? ''}`}
+      >
+        <form onSubmit={(e) => void savePreferences(e)} className="space-y-3">
+          <Input
+            placeholder="Preferred Location"
+            value={preferredLocation}
+            onChange={(e) => setPreferredLocation(e.target.value)}
+          />
+          <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)}>
+            <option value="APARTMENT">Apartment</option>
+            <option value="VILLA">Villa</option>
+            <option value="INDEPENDENT_HOUSE">Independent House</option>
+            <option value="RESIDENTIAL_PLOT">Residential Plot</option>
+            <option value="COMMERCIAL">Commercial</option>
+            <option value="OFFICE">Office</option>
+          </Select>
+          <Input
+            type="number"
+            placeholder="Min Budget (INR)"
+            value={budgetMin}
+            onChange={(e) => setBudgetMin(e.target.value)}
+          />
+          <Input
+            type="number"
+            placeholder="Max Budget (INR)"
+            value={budgetMax}
+            onChange={(e) => setBudgetMax(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button type="submit" variant="secondary" className="flex-1">Save Preferences</Button>
+            {prefClient?.preferences && (
+              <Button type="button" variant="outline" onClick={() => void deletePreferences()}>
+                Clear
+              </Button>
+            )}
+          </div>
         </form>
       </Modal>
     </div>

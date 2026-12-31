@@ -5,6 +5,7 @@ import type { RequestWithMeta } from '../../types/index.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import {
   clientIdParamSchema,
+  clientPreferencesSchema,
   clientQuerySchema,
   clientSchema,
   clientUpdateSchema,
@@ -12,6 +13,7 @@ import {
   deleteAgentClient,
   listAgentClients,
   updateAgentClient,
+  updateClientPreferences,
 } from './agentClients.service.js';
 
 const router = Router();
@@ -54,6 +56,36 @@ router.patch(
     }
   },
 );
+
+router.put(
+  '/:id/preferences',
+  validate({ params: clientIdParamSchema, body: clientPreferencesSchema }),
+  async (req, res, next) => {
+    try {
+      const client = await updateClientPreferences(
+        (req as RequestWithMeta).user!.id,
+        req.params.id as string,
+        req.body,
+      );
+      sendSuccess(res, client, 'Client property preferences saved');
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.delete('/:id/preferences', validate({ params: clientIdParamSchema }), async (req, res, next) => {
+  try {
+    const client = await updateClientPreferences(
+      (req as RequestWithMeta).user!.id,
+      req.params.id as string,
+      null,
+    );
+    sendSuccess(res, client, 'Client property preferences removed');
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.delete('/:id', validate({ params: clientIdParamSchema }), async (req, res, next) => {
   try {
