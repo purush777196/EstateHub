@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  CheckCircle2,
   FileText,
   Home,
   IndianRupee,
   Wrench,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { StatCard } from '@/components/dashboard';
-import { Button, Card, Modal, StatusBadge, Tabs } from '@/components/ui';
+import { Card, Modal, StatusBadge, Tabs } from '@/components/ui';
 import { LeaseExpiryCard } from '@/features/tenant/components/LeaseExpiryCard';
 import { LeaseRenewalForm } from '@/features/tenant/components/LeaseRenewalForm';
 import { LeaseRenewalHistory } from '@/features/tenant/components/LeaseRenewalHistory';
@@ -19,6 +17,7 @@ import { SavedRentals } from '@/features/tenant/components/SavedRentals';
 import { TenantAgreements } from '@/features/tenant/components/TenantAgreements';
 import { TenantApplications } from '@/features/tenant/components/TenantApplications';
 import { TenantMaintenance } from '@/features/tenant/components/TenantMaintenance';
+import { TenantMoveManagement } from '@/features/tenant/components/TenantMoveManagement';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { TenantRentPayments } from '@/features/tenant/components/TenantRentPayments';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
@@ -217,56 +216,6 @@ export const TenantPaymentsPage: React.FC = () => <TenantRentPayments />;
 
 export const TenantMaintenancePage: React.FC = () => <TenantMaintenance />;
 
-export const TenantMovePage: React.FC = () => {
-  const [checklist, setChecklist] = useState([
-    { item: 'Electrical switches & MCB inspection', checked: true },
-    { item: 'Plumbing & water pressure check', checked: true },
-    { item: 'Keys & access card handover (2 sets)', checked: true },
-    { item: 'Appliance serial inventory signed', checked: false },
-  ]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Move-In & Move-Out Checklists" subtitle="Track inspection items and security deposit refund status." />
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="space-y-3">
-          <h3 className="font-bold">Move-In Inspection Checklist</h3>
-          {checklist.map((c, idx) => (
-            <label
-              key={c.item}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 p-3 text-xs dark:border-slate-800"
-            >
-              <span className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={c.checked}
-                  onChange={() =>
-                    setChecklist((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, checked: !row.checked } : row)),
-                    )
-                  }
-                  className="accent-[#059669]"
-                />
-                {c.item}
-              </span>
-              <CheckCircle2 className={`h-4 w-4 ${c.checked ? 'text-[#059669]' : 'text-slate-300'}`} />
-            </label>
-          ))}
-        </Card>
-        <Card className="space-y-3">
-          <h3 className="font-bold">Move-Out &amp; Deposit Refund Tracker</h3>
-          <p className="text-xs text-slate-500">Security Deposit Protected: <strong className="text-[#059669]">Rs. 75,000</strong></p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => toast.success('Simulated move-out inspection request sent to owner.')}
-          >
-            Request Move-Out Inspection
-          </Button>
-        </Card>
-      </div>
-    </div>
-  );
-};
+export const TenantMovePage: React.FC = () => <TenantMoveManagement />;
 
 export const TenantSettingsPage: React.FC = () => <TenantProfile />;
