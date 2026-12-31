@@ -10,12 +10,12 @@ import {
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
-import { PropertyCard } from '@/components/property';
-import { Badge, Button, Card, EmptyState, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
+import { SavedRentals } from '@/features/tenant/components/SavedRentals';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
+import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
 import { useAuthStore } from '@/store/authStore';
-import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { MaintenanceRequest } from '@/types';
 import { formatINR } from '@/utils';
@@ -60,9 +60,7 @@ export const TenantOverviewPage: React.FC = () => {
 
 export const TenantDiscoverPage: React.FC = () => {
   const [tab, setTab] = useState<'all' | 'saved'>('all');
-  const properties = usePropertyStore((s) => s.properties);
-  const savedIds = usePreferenceStore((s) => s.savedPropertyIds);
-  const savedRentals = properties.filter((p) => p.intent === 'RENT' && savedIds.includes(p.id));
+  const { count: savedRentalsCount } = useSavedRentals();
 
   return (
     <div className="space-y-4">
@@ -72,23 +70,14 @@ export const TenantDiscoverPage: React.FC = () => {
           onChange={(id) => setTab(id as 'all' | 'saved')}
           tabs={[
             { id: 'all', label: 'All Rentals' },
-            { id: 'saved', label: 'Saved Rentals', badge: savedRentals.length },
+            { id: 'saved', label: 'Saved Rentals', badge: savedRentalsCount },
           ]}
         />
       </div>
       {tab === 'all' ? (
         <RentalDiscovery />
-      ) : savedRentals.length === 0 ? (
-        <EmptyState
-          title="No saved rental properties"
-          description="Click the heart icon on any rental listing to shortlist homes here."
-        />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {savedRentals.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </div>
+        <SavedRentals onBrowseRentals={() => setTab('all')} />
       )}
     </div>
   );

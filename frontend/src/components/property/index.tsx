@@ -23,10 +23,11 @@ import {
 import type { BuilderProject, DemoUser, ListingIntent, Property, PropertyCategory } from '@/types';
 import { formatArea, formatINR } from '@/utils';
 
-export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> = ({
-  property,
-  compact = false,
-}) => {
+export const PropertyCard: React.FC<{
+  property: Property;
+  compact?: boolean;
+  favouriteControl?: React.ReactNode;
+}> = ({ property, compact = false, favouriteControl }) => {
   return (
     <Card className="group flex flex-col overflow-hidden p-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-luxury">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
@@ -53,7 +54,7 @@ export const PropertyCard: React.FC<{ property: Property; compact?: boolean }> =
           )}
         </div>
         <div className="absolute top-3 right-3 flex gap-1.5">
-          <FavouriteButton propertyId={property.id} />
+          {favouriteControl ?? <FavouriteButton propertyId={property.id} />}
           <CompareButton propertyId={property.id} />
         </div>
         <div className="absolute right-3 bottom-3 rounded-xl bg-slate-950/80 px-3 py-1.5 text-sm font-bold text-white backdrop-blur-md">
