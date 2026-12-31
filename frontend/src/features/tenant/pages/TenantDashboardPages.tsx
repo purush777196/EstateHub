@@ -12,8 +12,8 @@ import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
 import { PropertyCard } from '@/components/property';
 import { Badge, Button, Card, EmptyState, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
-import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -77,11 +77,7 @@ export const TenantDiscoverPage: React.FC = () => {
         />
       </div>
       {tab === 'all' ? (
-        <MarketplacePage
-          title="Discover Rental Homes"
-          subtitle="Browse furnished, semi-furnished, and ready-to-move rental properties."
-          presetIntent="RENT"
-        />
+        <RentalDiscovery />
       ) : savedRentals.length === 0 ? (
         <EmptyState
           title="No saved rental properties"
