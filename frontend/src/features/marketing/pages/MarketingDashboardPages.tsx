@@ -6,9 +6,9 @@ import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input } from '@/components/ui';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
+import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
 import { campaignService } from '@/features/marketing/services/campaign.service';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
-import { ENV_CONFIG } from '@/services/apiClient';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { MarketingCampaign } from '@/types';
 import { formatINR } from '@/utils';
@@ -50,9 +50,10 @@ export const MarketingOverviewPage: React.FC = () => {
 };
 
 export const MarketingCampaignsPage: React.FC = () => {
-  const toggleCampaignStatus = usePropertyStore((s) => s.toggleCampaignStatus);
   const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingCampaign, setEditingCampaign] =
+    useState<MarketingCampaign | null>(null);
 
   const loadCampaigns = useCallback(async () => {
     setLoading(true);
@@ -68,6 +69,12 @@ export const MarketingCampaignsPage: React.FC = () => {
   useEffect(() => {
     void loadCampaigns();
   }, [loadCampaigns]);
+
+  const replaceCampaign = (updated: MarketingCampaign) => {
+    setCampaigns((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item)),
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -85,21 +92,13 @@ export const MarketingCampaignsPage: React.FC = () => {
       <CampaignList
         campaigns={campaigns}
         loading={loading}
-        onToggleStatus={
-          ENV_CONFIG.useMockApi
-            ? (c) => {
-                toggleCampaignStatus(c.id);
-                setCampaigns((prev) =>
-                  prev.map((item) =>
-                    item.id === c.id
-                      ? { ...item, status: item.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE' }
-                      : item,
-                  ),
-                );
-                toast.success('Campaign status updated.');
-              }
-            : undefined
-        }
+        onEditCampaign={(c) => setEditingCampaign(c)}
+        onStatusUpdated={replaceCampaign}
+      />
+      <EditCampaignModal
+        campaign={editingCampaign}
+        onClose={() => setEditingCampaign(null)}
+        onUpdated={replaceCampaign}
       />
     </div>
   );
