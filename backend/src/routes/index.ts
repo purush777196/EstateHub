@@ -44,6 +44,7 @@ import verificationDocumentRouter from '../modules/verification/verificationDocu
 import verificationChecklistRouter from '../modules/verification/verificationChecklist.routes.js';
 import verificationReraRouter from '../modules/verification/verificationRera.routes.js';
 import verificationInspectionRouter from '../modules/verification/verificationInspection.routes.js';
+import verificationDecisionRouter from '../modules/verification/verificationDecision.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -93,6 +94,7 @@ apiRouter.use('/verification/requests', verificationDocumentRouter);
 apiRouter.use('/verification/requests', verificationChecklistRouter);
 apiRouter.use('/verification/requests', verificationReraRouter);
 apiRouter.use('/verification/requests', verificationInspectionRouter);
+apiRouter.use('/verification/requests', verificationDecisionRouter);
 apiRouter.use('/verification/queue', verificationQueueRouter);
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
