@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   CheckCircle2,
-  CreditCard,
   FileText,
   Home,
   IndianRupee,
@@ -10,13 +9,14 @@ import {
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { Button, Card, Input, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
 import { TenantAgreements } from '@/features/tenant/components/TenantAgreements';
 import { TenantApplications } from '@/features/tenant/components/TenantApplications';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
+import { TenantRentPayments } from '@/features/tenant/components/TenantRentPayments';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
 import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -106,115 +106,7 @@ export const TenantApplicationsPage: React.FC = () => {
 
 export const TenantRentalAgreementPage: React.FC = () => <TenantAgreements />;
 
-export const TenantPaymentsPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { rentalAgreements, transactions, recordSimulatedPayment } = usePropertyStore();
-  const [method, setMethod] = useState<'UPI' | 'NETBANKING' | 'CARD'>('UPI');
-  const [receiptOpen, setReceiptOpen] = useState(false);
-  const [selectedReceipt, setSelectedReceipt] = useState<{
-    referenceCode: string;
-    propertyTitle?: string;
-    amount: number;
-    paymentMethod: string;
-    date: string;
-  } | null>(null);
-  const activeLease = rentalAgreements[0];
-  const rentTxns = transactions.filter((t) => t.type === 'RENT');
-
-  const handlePayRent = () => {
-    if (!activeLease) return;
-    const res = recordSimulatedPayment({
-      type: 'RENT',
-      propertyId: activeLease.propertyId,
-      propertyTitle: activeLease.propertyTitle,
-      payerId: currentUser?.id ?? 'tenant-001',
-      payerName: currentUser?.name ?? 'Demo Tenant',
-      payeeId: activeLease.ownerId,
-      payeeName: activeLease.ownerName,
-      amount: activeLease.monthlyRent,
-      paymentMethod: method,
-      description: `Simulated monthly rent payment for ${activeLease.propertyTitle}`,
-    });
-    if (res.ok && res.data) {
-      toast.success('Simulated rent payment logged! Visible in Owner & Finance dashboards.');
-      setSelectedReceipt(res.data);
-      setReceiptOpen(true);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Rent Payments (Simulated)" subtitle="Pay monthly rent in demo mode and view receipts." />
-      {activeLease && (
-        <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <Badge variant="warning">Next Rent Due: 5th Jan 2027</Badge>
-            <h3 className="mt-2 font-display text-2xl font-bold text-[#059669]">
-              {formatINR(activeLease.monthlyRent, 'RENT')}
-            </h3>
-            <p className="text-xs text-slate-500">{activeLease.propertyTitle}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={method} onChange={(e) => setMethod(e.target.value as 'UPI' | 'NETBANKING' | 'CARD')} className="w-40">
-              <option value="UPI">Simulated UPI</option>
-              <option value="NETBANKING">NetBanking</option>
-              <option value="CARD">Debit / Credit Card</option>
-            </Select>
-            <Button variant="secondary" onClick={handlePayRent}>
-              <CreditCard className="h-4 w-4" /> Pay Demo Rent
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      <DataTable
-        data={rentTxns as unknown as Record<string, unknown>[]}
-        exportFilename="tenant-rent-history"
-        columns={[
-          { key: 'referenceCode', header: 'Ref Code' },
-          { key: 'propertyTitle', header: 'Property' },
-          { key: 'amount', header: 'Amount', render: (r) => formatINR(Number(r.amount)) },
-          { key: 'paymentMethod', header: 'Method' },
-          { key: 'date', header: 'Date', sortable: true },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'receipt',
-            header: 'Receipt',
-            render: (r) => (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSelectedReceipt({
-                    referenceCode: String(r.referenceCode),
-                    propertyTitle: String(r.propertyTitle),
-                    amount: Number(r.amount),
-                    paymentMethod: String(r.paymentMethod),
-                    date: String(r.date),
-                  });
-                  setReceiptOpen(true);
-                }}
-              >
-                View Receipt
-              </Button>
-            ),
-          },
-        ]}
-      />
-
-      <Modal open={receiptOpen} onClose={() => setReceiptOpen(false)} title="Simulated Rent Receipt">
-        <div className="space-y-3 text-sm">
-          <p className="font-semibold text-[#059669]">Payment Recorded in Demo Ledger</p>
-          <p>Reference: <strong>{selectedReceipt?.referenceCode ?? 'EH-SIM'}</strong></p>
-          <p>Property: {selectedReceipt?.propertyTitle ?? activeLease?.propertyTitle}</p>
-          <p>Amount: {selectedReceipt ? formatINR(selectedReceipt.amount) : activeLease ? formatINR(activeLease.monthlyRent) : '—'}</p>
-          <p>Method: {selectedReceipt?.paymentMethod ?? method} &bull; Date: {selectedReceipt?.date ?? 'Today'}</p>
-          <p className="text-xs text-slate-500">Note: This is a simulated receipt; no real funds were transferred.</p>
-        </div>
-      </Modal>
-    </div>
-  );
-};
+export const TenantPaymentsPage: React.FC = () => <TenantRentPayments />;
 
 export const TenantMaintenancePage: React.FC = () => {
   const currentUser = useAuthStore((s) => s.currentUser);

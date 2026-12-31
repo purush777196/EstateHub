@@ -127,6 +127,12 @@ enum RentalAgreementStatus {
   TERMINATED
 }
 
+enum RentPaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -158,8 +164,10 @@ model User {
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
   tenantApps       RentalApplication[]   @relation("TenantApplications")
   ownerApps        RentalApplication[]   @relation("OwnerRentalApplications")
-  tenantAgreements RentalAgreement[]     @relation("TenantAgreements")
-  ownerAgreements  RentalAgreement[]     @relation("OwnerRentalAgreements")
+  tenantAgreements  RentalAgreement[]     @relation("TenantAgreements")
+  ownerAgreements   RentalAgreement[]     @relation("OwnerRentalAgreements")
+  tenantRentPays    RentPayment[]         @relation("TenantRentPayments")
+  ownerRentReceipts RentPayment[]         @relation("OwnerRentReceipts")
 
   @@index([role, status])
   @@map("users")
@@ -258,6 +266,7 @@ model Property {
   purchases        PropertyPurchase[]
   rentalApps       RentalApplication[]
   rentalAgreements RentalAgreement[]
+  rentPayments     RentPayment[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -565,12 +574,47 @@ model RentalAgreement {
   createdAt       DateTime              @default(now()) @map("created_at")
   updatedAt       DateTime              @updatedAt @map("updated_at")
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  tenant   User     @relation("TenantAgreements", fields: [tenantId], references: [id], onDelete: Cascade)
-  owner    User     @relation("OwnerRentalAgreements", fields: [ownerId], references: [id], onDelete: Restrict)
+  property     Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant       User          @relation("TenantAgreements", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner        User          @relation("OwnerRentalAgreements", fields: [ownerId], references: [id], onDelete: Restrict)
+  rentPayments RentPayment[]
 
   @@index([tenantId, status])
   @@index([ownerId, status])
   @@index([propertyId])
   @@map("rental_agreements")
+}
+
+model RentPayment {
+  id                String            @id @default(uuid()) @db.Uuid
+  agreementId       String            @map("agreement_id") @db.Uuid
+  tenantId          String            @map("tenant_id") @db.Uuid
+  ownerId           String            @map("owner_id") @db.Uuid
+  propertyId        String            @map("property_id") @db.Uuid
+  amount            Decimal           @db.Decimal(15, 2)
+  currency          String            @default("INR") @db.VarChar(10)
+  billingMonth      String            @map("billing_month") @db.VarChar(7)
+  dueDate           DateTime          @map("due_date") @db.Date
+  paymentMethod     String            @map("payment_method") @db.VarChar(30)
+  status            RentPaymentStatus @default(PENDING)
+  idempotencyKey    String            @map("idempotency_key") @db.VarChar(120)
+  transactionRef    String            @unique @map("transaction_ref") @db.VarChar(100)
+  razorpayOrderId   String?           @map("razorpay_order_id") @db.VarChar(100)
+  razorpayPaymentId String?           @map("razorpay_payment_id") @db.VarChar(100)
+  receiptNumber     String?           @unique @map("receipt_number") @db.VarChar(80)
+  failureReason     String?           @map("failure_reason") @db.Text
+  paidAt            DateTime?         @map("paid_at")
+  verifiedAt        DateTime?         @map("verified_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantRentPayments", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerRentReceipts", fields: [ownerId], references: [id], onDelete: Restrict)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([agreementId, billingMonth, status])
+  @@index([tenantId, status])
+  @@map("rent_payments")
 }
