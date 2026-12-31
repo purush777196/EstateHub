@@ -13,6 +13,7 @@ import { CampaignPerformance } from '@/features/marketing/components/CampaignPer
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
 import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
 import { FeaturedPropertyManager } from '@/features/marketing/components/FeaturedPropertyManager';
+import { MarketingReports } from '@/features/marketing/components/MarketingReports';
 import { PromotionManager } from '@/features/marketing/components/PromotionManager';
 import { campaignService } from '@/features/marketing/services/campaign.service';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
@@ -163,6 +164,7 @@ export const MarketingAnalyticsPage: React.FC = () => {
       />
       <CampaignPerformance />
       <CampaignLeads />
+      <MarketingReports />
     </div>
   );
 };
