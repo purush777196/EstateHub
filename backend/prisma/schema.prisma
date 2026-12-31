@@ -846,6 +846,53 @@ model TenancyMoveRecord {
   @@map("tenancy_move_records")
 }
 
+enum TransactionType {
+  BOOKING_DEPOSIT
+  PURCHASE_PAYMENT
+  RENT_PAYMENT
+  COMMISSION
+  REFUND
+  PLATFORM_EXPENSE
+}
+
+enum TransactionStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  SETTLED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+model FinancialTransaction {
+  id              String            @id @default(uuid()) @db.Uuid
+  reference       String            @unique @db.VarChar(80)
+  idempotencyKey  String?           @unique @map("idempotency_key") @db.VarChar(120)
+  type            TransactionType
+  status          TransactionStatus @default(PENDING)
+  amountPaise     BigInt            @map("amount_paise")
+  currency        String            @default("INR") @db.VarChar(10)
+  paymentMethod   String            @map("payment_method") @db.VarChar(40)
+  payerId         String?           @map("payer_id") @db.Uuid
+  payeeId         String?           @map("payee_id") @db.Uuid
+  propertyId      String?           @map("property_id") @db.Uuid
+  gatewayOrderId  String?           @unique @map("gateway_order_id") @db.VarChar(120)
+  gatewayPaymentId String?          @unique @map("gateway_payment_id") @db.VarChar(120)
+  description     String?           @db.VarChar(500)
+  metadata        Json?
+  createdById     String            @map("created_by_id") @db.Uuid
+  settledAt       DateTime?         @map("settled_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  @@index([status, type])
+  @@index([payerId])
+  @@index([propertyId])
+  @@index([createdAt])
+  @@map("financial_transactions")
+}
+
 model MarketingCampaign {
   id             String            @id @default(uuid()) @db.Uuid
   managerId      String            @map("manager_id") @db.Uuid
