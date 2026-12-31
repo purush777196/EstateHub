@@ -21,6 +21,7 @@ import agentLeadsRouter from '../modules/agent/agentLeads.routes.js';
 import agentClientsRouter from '../modules/agent/agentClients.routes.js';
 import agentPropertiesRouter from '../modules/agent/agentProperties.routes.js';
 import agentAppointmentsRouter from '../modules/agent/agentAppointments.routes.js';
+import agentRemindersRouter from '../modules/agent/agentReminders.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -68,6 +69,7 @@ apiRouter.use('/agent/leads', agentLeadsRouter);
 apiRouter.use('/agent/clients', agentClientsRouter);
 apiRouter.use('/agent/properties', agentPropertiesRouter);
 apiRouter.use('/agent/appointments', agentAppointmentsRouter);
+apiRouter.use('/agent/reminders', agentRemindersRouter);
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
