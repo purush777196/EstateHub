@@ -6,6 +6,7 @@ import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { RentalYieldCalculator } from '@/components/financial';
 import { Badge, Button, Card, Input, Modal, Select, StatusBadge } from '@/components/ui';
 import { SUPPORTED_CITIES } from '@/constants';
+import { OwnerPortfolio } from './OwnerPortfolio';
 import { OwnerProfile } from './OwnerProfile';
 import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
