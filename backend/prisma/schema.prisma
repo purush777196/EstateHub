@@ -1,4 +1,4 @@
-﻿generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -206,6 +206,30 @@ enum DepositRefundStatus {
   PARTIAL_REFUND
   REFUNDED
 }
+
+enum CampaignObjective {
+  LEAD_GENERATION
+  BRAND_AWARENESS
+  LUXURY_SHOWCASE
+  PROJECT_LAUNCH
+  CONVERSION
+}
+
+enum CampaignChannel {
+  SEARCH
+  SOCIAL
+  EMAIL
+  FEATURED_BANNER
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -249,6 +273,7 @@ model User {
   ownerRenewals          LeaseRenewalRequest[] @relation("OwnerLeaseRenewals")
   tenantMoves            TenancyMoveRecord[]   @relation("TenantMoveRecords")
   ownerMoves             TenancyMoveRecord[]   @relation("OwnerMoveRecords")
+  marketingCampaigns     MarketingCampaign[]   @relation("MarketingManagerCampaigns")
 
   @@index([role, status])
   @@map("users")
@@ -819,4 +844,31 @@ model TenancyMoveRecord {
   @@index([tenantId, moveType, status])
   @@index([agreementId, moveType])
   @@map("tenancy_move_records")
+}
+
+model MarketingCampaign {
+  id             String            @id @default(uuid()) @db.Uuid
+  managerId      String            @map("manager_id") @db.Uuid
+  name           String            @db.VarChar(180)
+  description    String            @db.Text
+  objective      CampaignObjective
+  targetAudience String            @map("target_audience") @db.VarChar(200)
+  targetCity     String            @map("target_city") @db.VarChar(100)
+  channel        CampaignChannel   @default(FEATURED_BANNER)
+  startDate      DateTime          @map("start_date") @db.Date
+  endDate        DateTime          @map("end_date") @db.Date
+  budget         Decimal           @db.Decimal(15, 2)
+  spent          Decimal           @default(0) @db.Decimal(15, 2)
+  impressions    Int               @default(0)
+  clicks         Int               @default(0)
+  leadsGenerated Int               @default(0) @map("leads_generated")
+  status         CampaignStatus    @default(DRAFT)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  manager User @relation("MarketingManagerCampaigns", fields: [managerId], references: [id], onDelete: Cascade)
+
+  @@index([managerId, status])
+  @@index([status, startDate])
+  @@map("marketing_campaigns")
 }

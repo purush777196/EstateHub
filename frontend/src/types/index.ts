@@ -405,15 +405,16 @@ export interface MarketingCampaign {
   id: string;
   name: string;
   description: string;
-  objective: 'LEAD_GENERATION' | 'BRAND_AWARENESS' | 'LUXURY_SHOWCASE' | 'PROJECT_LAUNCH';
+  objective: 'LEAD_GENERATION' | 'BRAND_AWARENESS' | 'LUXURY_SHOWCASE' | 'PROJECT_LAUNCH' | 'CONVERSION';
   channel: 'SEARCH' | 'SOCIAL' | 'EMAIL' | 'FEATURED_BANNER';
+  targetAudience?: string;
   targetCity: string;
   budget: number;
   spent: number;
   impressions: number;
   clicks: number;
   leadsGenerated: number;
-  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'DRAFT';
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'DRAFT' | 'ARCHIVED';
   startDate: string;
   endDate: string;
   featuredPropertyIds: string[];

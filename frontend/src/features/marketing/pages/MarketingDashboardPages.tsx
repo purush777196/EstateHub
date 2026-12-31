@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
-import { Megaphone, MousePointerClick, Plus, Sparkles, Target, TrendingUp } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Megaphone, MousePointerClick, Sparkles, Target, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input, Modal, Select, StatusBadge } from '@/components/ui';
-import { SUPPORTED_CITIES } from '@/constants';
+import { Badge, Button, Card, Input } from '@/components/ui';
+import { CampaignList } from '@/features/marketing/components/CampaignList';
+import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
+import { campaignService } from '@/features/marketing/services/campaign.service';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
+import { ENV_CONFIG } from '@/services/apiClient';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { MarketingCampaign } from '@/types';
 import { formatINR } from '@/utils';
@@ -47,89 +50,57 @@ export const MarketingOverviewPage: React.FC = () => {
 };
 
 export const MarketingCampaignsPage: React.FC = () => {
-  const { campaigns, properties, createCampaign, toggleCampaignStatus } = usePropertyStore();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('Vijayawada');
-  const [budget, setBudget] = useState('250000');
-  const [featuredId, setFeaturedId] = useState(properties[0]?.id ?? '');
+  const toggleCampaignStatus = usePropertyStore((s) => s.toggleCampaignStatus);
+  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadCampaigns = useCallback(async () => {
+    setLoading(true);
+    const res = await campaignService.listCampaigns();
+    if (res.success && res.data) {
+      setCampaigns(res.data.items);
+    } else if (res.error) {
+      toast.error(res.error);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadCampaigns();
+  }, [loadCampaigns]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Campaign Management"
-        subtitle="Launch, pause, or resume property campaigns; featured listings update the public marketplace."
+        subtitle="Create campaign drafts with objectives, target audiences, schedules, and INR budgets."
         actions={
-          <Button variant="secondary" onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" /> Create Campaign
-          </Button>
+          <CreateCampaign
+            onCreated={(created) => {
+              setCampaigns((prev) => [created, ...prev]);
+            }}
+          />
         }
       />
-      <DataTable
-        data={campaigns as unknown as Record<string, unknown>[]}
-        exportFilename="marketing-campaigns"
-        columns={[
-          { key: 'name', header: 'Campaign', sortable: true },
-          { key: 'targetCity', header: 'City' },
-          { key: 'channel', header: 'Channel' },
-          { key: 'budget', header: 'Budget', render: (r) => formatINR(Number(r.budget)) },
-          { key: 'leadsGenerated', header: 'Leads', sortable: true },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'act',
-            header: 'Control',
-            render: (r) => (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  toggleCampaignStatus(String(r.id));
-                  toast.success('Campaign status toggled.');
-                }}
-              >
-                {r.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-              </Button>
-            ),
-          },
-        ]}
+      <CampaignList
+        campaigns={campaigns}
+        loading={loading}
+        onToggleStatus={
+          ENV_CONFIG.useMockApi
+            ? (c) => {
+                toggleCampaignStatus(c.id);
+                setCampaigns((prev) =>
+                  prev.map((item) =>
+                    item.id === c.id
+                      ? { ...item, status: item.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE' }
+                      : item,
+                  ),
+                );
+                toast.success('Campaign status updated.');
+              }
+            : undefined
+        }
       />
-
-      <Modal open={open} onClose={() => setOpen(false)} title="Launch Marketing Campaign">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!name.trim()) return;
-            createCampaign({
-              name: name.trim(),
-              description: `Featured digital campaign for ${city}`,
-              objective: 'LUXURY_SHOWCASE',
-              channel: 'FEATURED_BANNER',
-              targetCity: city,
-              budget: Number(budget) || 200000,
-              status: 'ACTIVE',
-              startDate: '2026-12-28',
-              endDate: '2027-03-31',
-              featuredPropertyIds: featuredId ? [featuredId] : [],
-            } as Omit<MarketingCampaign, 'id' | 'impressions' | 'clicks' | 'leadsGenerated' | 'spent'>);
-            toast.success('Campaign launched & selected property featured on Marketplace.');
-            setName('');
-            setOpen(false);
-          }}
-          className="space-y-3"
-        >
-          <Input placeholder="Campaign Name *" value={name} onChange={(e) => setName(e.target.value)} />
-          <Select value={city} onChange={(e) => setCity(e.target.value)}>
-            {SUPPORTED_CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
-          </Select>
-          <Input type="number" placeholder="Budget (INR)" value={budget} onChange={(e) => setBudget(e.target.value)} />
-          <Select value={featuredId} onChange={(e) => setFeaturedId(e.target.value)}>
-            {properties.slice(0, 15).map((p) => (
-              <option key={p.id} value={p.id}>Feature: {p.title}</option>
-            ))}
-          </Select>
-          <Button type="submit" variant="secondary" className="w-full">Launch Campaign</Button>
-        </form>
-      </Modal>
     </div>
   );
 };
