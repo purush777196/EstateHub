@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
 import { Badge, Button, Card, Input } from '@/components/ui';
+import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal';
+import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
 import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
@@ -54,6 +56,8 @@ export const MarketingCampaignsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [editingCampaign, setEditingCampaign] =
     useState<MarketingCampaign | null>(null);
+  const [budgetCampaign, setBudgetCampaign] =
+    useState<MarketingCampaign | null>(null);
 
   const loadCampaigns = useCallback(async () => {
     setLoading(true);
@@ -89,16 +93,26 @@ export const MarketingCampaignsPage: React.FC = () => {
           />
         }
       />
+      <CampaignBudgetCard
+        campaigns={campaigns}
+        onEditBudget={(c) => setBudgetCampaign(c)}
+      />
       <CampaignList
         campaigns={campaigns}
         loading={loading}
         onEditCampaign={(c) => setEditingCampaign(c)}
+        onManageBudget={(c) => setBudgetCampaign(c)}
         onStatusUpdated={replaceCampaign}
       />
       <EditCampaignModal
         campaign={editingCampaign}
         onClose={() => setEditingCampaign(null)}
         onUpdated={replaceCampaign}
+      />
+      <BudgetEditModal
+        campaign={budgetCampaign}
+        onClose={() => setBudgetCampaign(null)}
+        onBudgetUpdated={(updated) => replaceCampaign(updated)}
       />
     </div>
   );
