@@ -16,12 +16,16 @@ import ownerRemindersRouter from '../modules/owner/ownerReminders.routes.js';
 import ownerLeasesRouter from '../modules/owner/ownerLeases.routes.js';
 import ownerMaintenanceRouter from '../modules/owner/ownerMaintenance.routes.js';
 import ownerIncomeRouter from '../modules/owner/ownerIncome.routes.js';
+import agentProfileRouter from '../modules/agent/agentProfile.routes.js';
+import agentLeadsRouter from '../modules/agent/agentLeads.routes.js';
+import agentClientsRouter from '../modules/agent/agentClients.routes.js';
 import {
   adminRouter,
   analyticsRouter,
   createRoleDashboardRouter,
   notificationsRouter,
 } from '../modules/dashboards/dashboard.routes.js';
+import campaignRouter from '../modules/marketing/campaign.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
 import applicationStatusRouter from '../modules/tenant/applicationStatus.routes.js';
 import leaseRenewalRouter from '../modules/tenant/leaseRenewal.routes.js';
@@ -81,6 +85,9 @@ apiRouter.use('/owner/leases', ownerLeasesRouter);
 apiRouter.use('/owner/maintenance', ownerMaintenanceRouter);
 apiRouter.use('/owner/income-summary', ownerIncomeRouter);
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
+apiRouter.use('/agent/profile', agentProfileRouter);
+apiRouter.use('/agent/leads', agentLeadsRouter);
+apiRouter.use('/agent/clients', agentClientsRouter);
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
 apiRouter.use('/verification/profile', verificationProfileRouter);
@@ -97,6 +104,7 @@ apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER',
 apiRouter.use('/finance/transactions', financeTransactionRouter);
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
+apiRouter.use('/marketing/campaigns', campaignRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/admin', adminRouter);
