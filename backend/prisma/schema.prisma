@@ -1,4 +1,4 @@
-generator client {
+﻿generator client {
   provider = "prisma-client-js"
 }
 
@@ -179,6 +179,33 @@ enum LeaseRenewalStatus {
   WITHDRAWN
 }
 
+enum MoveRequestType {
+  MOVE_IN
+  MOVE_OUT
+}
+
+enum MoveStatus {
+  SUBMITTED
+  REQUESTED
+  INSPECTION_PENDING
+  OWNER_APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum InspectionStatus {
+  PENDING
+  SCHEDULED
+  PASSED
+  ISSUES_NOTED
+}
+
+enum DepositRefundStatus {
+  HELD_IN_ESCROW
+  PENDING_SETTLEMENT
+  PARTIAL_REFUND
+  REFUNDED
+}
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -220,6 +247,8 @@ model User {
   ownerMaintenance       MaintenanceRequest[]  @relation("OwnerMaintenanceRequests")
   tenantRenewals         LeaseRenewalRequest[] @relation("TenantLeaseRenewals")
   ownerRenewals          LeaseRenewalRequest[] @relation("OwnerLeaseRenewals")
+  tenantMoves            TenancyMoveRecord[]   @relation("TenantMoveRecords")
+  ownerMoves             TenancyMoveRecord[]   @relation("OwnerMoveRecords")
 
   @@index([role, status])
   @@map("users")
@@ -322,6 +351,7 @@ model Property {
   rentPayments         RentPayment[]
   maintenanceRequests  MaintenanceRequest[]
   leaseRenewals        LeaseRenewalRequest[]
+  moveRecords          TenancyMoveRecord[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -659,6 +689,7 @@ model RentalAgreement {
   rentPayments        RentPayment[]
   maintenanceRequests MaintenanceRequest[]
   leaseRenewals       LeaseRenewalRequest[]
+  moveRecords         TenancyMoveRecord[]
 
   @@index([tenantId, status])
   @@index([ownerId, status])
@@ -753,4 +784,39 @@ model LeaseRenewalRequest {
   @@index([ownerId, status])
   @@index([agreementId, status])
   @@map("lease_renewal_requests")
+}
+
+model TenancyMoveRecord {
+  id                      String              @id @default(uuid()) @db.Uuid
+  agreementId             String              @map("agreement_id") @db.Uuid
+  propertyId              String              @map("property_id") @db.Uuid
+  tenantId                String              @map("tenant_id") @db.Uuid
+  ownerId                 String              @map("owner_id") @db.Uuid
+  moveType                MoveRequestType     @map("move_type")
+  moveDate                DateTime            @map("move_date") @db.Date
+  keyHandoverConfirmed    Boolean             @default(false) @map("key_handover_confirmed")
+  electricityMeterReading Decimal?            @map("electricity_meter_reading") @db.Decimal(12, 2)
+  waterMeterReading       Decimal?            @map("water_meter_reading") @db.Decimal(12, 2)
+  checklistItems          Json?               @map("checklist_items")
+  reason                  String?             @db.Text
+  notes                   String?             @db.Text
+  inspectionStatus        InspectionStatus    @default(PENDING) @map("inspection_status")
+  ownerConfirmed          Boolean             @default(false) @map("owner_confirmed")
+  ownerConfirmedAt        DateTime?           @map("owner_confirmed_at")
+  depositAmount           Decimal             @map("deposit_amount") @db.Decimal(15, 2)
+  refundStatus            DepositRefundStatus @default(HELD_IN_ESCROW) @map("refund_status")
+  refundAmount            Decimal?            @map("refund_amount") @db.Decimal(15, 2)
+  refundReference         String?             @map("refund_reference") @db.VarChar(120)
+  status                  MoveStatus          @default(REQUESTED)
+  createdAt               DateTime            @default(now()) @map("created_at")
+  updatedAt               DateTime            @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantMoveRecords", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerMoveRecords", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, moveType, status])
+  @@index([agreementId, moveType])
+  @@map("tenancy_move_records")
 }
