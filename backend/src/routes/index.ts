@@ -14,6 +14,7 @@ import {
 } from '../modules/dashboards/dashboard.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
 import applicationStatusRouter from '../modules/tenant/applicationStatus.routes.js';
+import leaseRenewalRouter from '../modules/tenant/leaseRenewal.routes.js';
 import rentalApplicationRouter from '../modules/tenant/rentalApplication.routes.js';
 import rentalSearchRouter from '../modules/tenant/rentalSearch.routes.js';
 import savedRentalsRouter from '../modules/tenant/savedRentals.routes.js';
@@ -44,6 +45,7 @@ apiRouter.use('/tenant/applications', applicationStatusRouter);
 apiRouter.use('/tenant/agreements', tenantAgreementRouter);
 apiRouter.use('/tenant/payments', tenantPaymentRouter);
 apiRouter.use('/tenant/maintenance', tenantMaintenanceRouter);
+apiRouter.use('/tenant/lease-renewals', leaseRenewalRouter);
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
