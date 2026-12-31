@@ -68,6 +68,7 @@ import financeRefundRouter from '../modules/finance/financeRefund.routes.js';
 import financeCommissionRouter from '../modules/finance/financeCommission.routes.js';
 import financeExpenseRouter from '../modules/finance/financeExpense.routes.js';
 import financeReconciliationRouter from '../modules/finance/financeReconciliation.routes.js';
+import financeReportRouter from '../modules/finance/financeReport.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -140,6 +141,7 @@ apiRouter.use('/finance/refunds', financeRefundRouter);
 apiRouter.use('/finance/commissions', financeCommissionRouter);
 apiRouter.use('/finance/expenses', financeExpenseRouter);
 apiRouter.use('/finance/reconciliation', financeReconciliationRouter);
+apiRouter.use('/finance/reports', financeReportRouter);
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
