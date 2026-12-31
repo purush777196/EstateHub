@@ -63,6 +63,7 @@ import legalDocumentVersionRouter from '../modules/legal/legalDocumentVersion.ro
 import legalSaleAgreementRouter from '../modules/legal/legalSaleAgreement.routes.js';
 import legalRentalAgreementRouter from '../modules/legal/legalRentalAgreement.routes.js';
 import legalReviewQueueRouter from '../modules/legal/legalReviewQueue.routes.js';
+import legalComplianceRouter from '../modules/legal/legalCompliance.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -133,6 +134,7 @@ apiRouter.use('/legal/documents', legalDocumentVersionRouter);
 apiRouter.use('/legal/sale-agreements', legalSaleAgreementRouter);
 apiRouter.use('/legal/rental-agreements', legalRentalAgreementRouter);
 apiRouter.use('/legal/reviews', legalReviewQueueRouter);
+apiRouter.use('/legal/compliance', legalComplianceRouter);
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
