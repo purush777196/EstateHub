@@ -5,8 +5,12 @@ import type { RequestWithMeta } from '../../types/index.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import {
   builderProjectSchema,
+  builderProjectUpdateSchema,
   createBuilderProject,
+  getBuilderProject,
   listBuilderProjects,
+  projectIdParamSchema,
+  updateBuilderProject,
 } from './builderProjects.service.js';
 
 const router = Router();
@@ -29,5 +33,34 @@ router.post('/', validate({ body: builderProjectSchema }), async (req, res, next
     next(error);
   }
 });
+
+router.get('/:id', validate({ params: projectIdParamSchema }), async (req, res, next) => {
+  try {
+    const project = await getBuilderProject(
+      (req as RequestWithMeta).user!.id,
+      req.params.id as string,
+    );
+    sendSuccess(res, project, 'Builder project retrieved');
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch(
+  '/:id',
+  validate({ params: projectIdParamSchema, body: builderProjectUpdateSchema }),
+  async (req, res, next) => {
+    try {
+      const project = await updateBuilderProject(
+        (req as RequestWithMeta).user!.id,
+        req.params.id as string,
+        req.body,
+      );
+      sendSuccess(res, project, 'Builder project updated');
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 export default router;
