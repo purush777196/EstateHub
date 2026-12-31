@@ -48,6 +48,7 @@ import verificationInspectionRouter from '../modules/verification/verificationIn
 import verificationDecisionRouter from '../modules/verification/verificationDecision.routes.js';
 import verificationReportRouter from '../modules/verification/verificationReport.routes.js';
 import financeTransactionRouter from '../modules/finance/financeTransaction.routes.js';
+import financeTransactionFilterRouter from '../modules/finance/financeTransactionFilter.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -102,6 +103,7 @@ apiRouter.use('/verification/queue', verificationQueueRouter);
 apiRouter.use('/verification/reports', verificationReportRouter);
 apiRouter.use('/verification', createRoleDashboardRouter('VERIFICATION_OFFICER', 'Property Verification Dashboard'));
 apiRouter.use('/finance/transactions', financeTransactionRouter);
+apiRouter.use('/finance/transactions', financeTransactionFilterRouter);
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
