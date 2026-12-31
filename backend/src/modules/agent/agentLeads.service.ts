@@ -7,12 +7,25 @@ export const leadIdParamSchema = z.object({
   id: z.string().uuid('Invalid lead ID'),
 });
 
+export const leadStageEnum = z.enum([
+  'NEW',
+  'CONTACTED',
+  'QUALIFIED',
+  'NEGOTIATION',
+  'CONVERTED',
+]);
+
+export const leadStageSchema = z.object({
+  stage: leadStageEnum,
+}).strict();
+
 export const leadSchema = z.object({
   name: z.string().trim().min(2, 'Enter lead name').max(150),
   phone: z.string().trim().min(7).max(30),
   email: z.string().trim().email('Enter a valid email').max(255),
   source: z.enum(['WEBSITE', 'REFERRAL', 'WALK_IN', 'SOCIAL_MEDIA', 'PORTAL', 'OTHER']).default('WEBSITE'),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+  stage: leadStageEnum.default('NEW'),
   notes: z.string().trim().max(1000).default(''),
 }).strict();
 
@@ -27,6 +40,7 @@ interface LeadMetadata {
   email: string;
   source: LeadInput['source'];
   priority: LeadInput['priority'];
+  stage?: LeadInput['stage'];
   notes: string;
   deleted?: boolean;
 }
@@ -47,7 +61,7 @@ export async function listAgentLeads(agentId: string) {
   return Array.from(latestById.values())
     .map(log => {
       const meta = (log.metadata ?? {}) as LeadMetadata;
-      return { id: log.entityId, ...meta, updatedAt: log.createdAt };
+      return { id: log.entityId, ...meta, stage: meta.stage ?? 'NEW', updatedAt: log.createdAt };
     })
     .filter(lead => !lead.deleted);
 }

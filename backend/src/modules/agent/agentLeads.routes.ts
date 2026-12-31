@@ -8,6 +8,7 @@ import {
   deleteAgentLead,
   leadIdParamSchema,
   leadSchema,
+  leadStageSchema,
   leadUpdateSchema,
   listAgentLeads,
   updateAgentLead,
@@ -45,6 +46,23 @@ router.patch(
         req.body,
       );
       sendSuccess(res, lead, 'Lead updated');
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+router.patch(
+  '/:id/stage',
+  validate({ params: leadIdParamSchema, body: leadStageSchema }),
+  async (req, res, next) => {
+    try {
+      const lead = await updateAgentLead(
+        (req as RequestWithMeta).user!.id,
+        req.params.id as string,
+        { stage: req.body.stage },
+      );
+      sendSuccess(res, lead, 'Lead stage updated');
     } catch (error) {
       next(error);
     }
