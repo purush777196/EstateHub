@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { BarChart3, MapPin, Sparkles, TrendingUp } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
-import { ChartCard, DataTable, StatCard } from '@/components/dashboard';
+import { ChartCard, DataTable } from '@/components/dashboard';
 import { RentalYieldCalculator } from '@/components/financial';
 import { PropertyMap } from '@/components/property/PropertyMap';
 import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { CATEGORY_LABELS, SUPPORTED_CITIES } from '@/constants';
+import { MarketOverview } from '@/features/analytics/components/MarketOverview';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { analyticsService, type ValuationResult } from '@/services';
 import { ENV_CONFIG } from '@/services/apiClient';
@@ -15,38 +16,13 @@ import type { PropertyCategory } from '@/types';
 import { formatINR } from '@/utils';
 
 export const AnalyticsOverviewPage: React.FC = () => {
-  const properties = usePropertyStore((s) => s.properties);
-  const buyProps = properties.filter((p) => p.intent !== 'RENT');
-  const avgPrice = buyProps.length
-    ? Math.round(buyProps.reduce((a, b) => a + b.price, 0) / buyProps.length)
-    : 0;
-
-  const cityAvgData = SUPPORTED_CITIES.slice(0, 7).map((c) => {
-    const cityProps = buyProps.filter((p) => p.city === c.city);
-    const avgLakh = cityProps.length
-      ? Math.round(cityProps.reduce((a, b) => a + b.price, 0) / cityProps.length / 100000)
-      : 65;
-    return { city: c.city.slice(0, 6), avgLakh, count: cityProps.length * 10 };
-  });
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Real Estate Analytics & AI Intelligence"
-        subtitle="Deterministic pricing benchmarks, valuation interfaces, and simulated demand forecasts."
+        subtitle="Published property market overview, distribution analytics, and monthly growth trends."
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Properties Analyzed" value={properties.length} icon={<BarChart3 className="h-5 w-5" />} />
-        <StatCard title="Average Sale Price" value={formatINR(avgPrice)} icon={<TrendingUp className="h-5 w-5" />} accent="gold" />
-        <StatCard title="Market Demand Index" value="84 / 100" subtitle="Simulated index" icon={<Sparkles className="h-5 w-5" />} accent="navy" />
-        <StatCard title="Avg Gross Rental Yield" value="4.2%" subtitle="Residential benchmark" icon={<MapPin className="h-5 w-5" />} accent="amber" />
-      </div>
-      <ChartCard
-        title="City-Wise Average Sale Price (Rs. Lakh)"
-        data={cityAvgData}
-        xKey="city"
-        series={[{ key: 'avgLakh', label: 'Avg Price (Lakh)', color: '#059669' }]}
-      />
+      <MarketOverview />
     </div>
   );
 };
