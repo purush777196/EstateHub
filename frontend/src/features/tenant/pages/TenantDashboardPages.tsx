@@ -1,25 +1,32 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  CheckCircle2,
-  CreditCard,
   FileText,
   Home,
   IndianRupee,
   Wrench,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
-import { DataTable, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { StatCard } from '@/components/dashboard';
+import { Card, Modal, StatusBadge, Tabs } from '@/components/ui';
+import { LeaseExpiryCard } from '@/features/tenant/components/LeaseExpiryCard';
+import { LeaseRenewalForm } from '@/features/tenant/components/LeaseRenewalForm';
+import { LeaseRenewalHistory } from '@/features/tenant/components/LeaseRenewalHistory';
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
+import { TenantAgreements } from '@/features/tenant/components/TenantAgreements';
 import { TenantApplications } from '@/features/tenant/components/TenantApplications';
+import { TenantMaintenance } from '@/features/tenant/components/TenantMaintenance';
+import { TenantMoveManagement } from '@/features/tenant/components/TenantMoveManagement';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
+import { TenantRentPayments } from '@/features/tenant/components/TenantRentPayments';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
-import { useAuthStore } from '@/store/authStore';
+import {
+  leaseRenewalService,
+  type LeaseRenewalDto,
+} from '@/features/tenant/services/leaseRenewal.service';
 import { usePropertyStore } from '@/store/propertyStore';
-import type { MaintenanceRequest } from '@/types';
+import type { RentalAgreement } from '@/types';
 import { formatINR } from '@/utils';
 
 export const TenantOverviewPage: React.FC = () => {
@@ -104,278 +111,111 @@ export const TenantApplicationsPage: React.FC = () => {
 };
 
 export const TenantRentalAgreementPage: React.FC = () => {
-  const { rentalAgreements, requestLeaseRenewal } = usePropertyStore();
-  return (
-    <div className="space-y-6">
-      <PageHeader title="My Rental & Agreements" subtitle="Review lease terms, expiry reminders, and submit renewal requests." />
-      <div className="grid gap-4 md:grid-cols-2">
-        {rentalAgreements.slice(0, 6).map((agr) => (
-          <Card key={agr.id} className="space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-bold">{agr.propertyTitle}</h3>
-                <p className="text-xs text-slate-500">Owner: {agr.ownerName}</p>
-              </div>
-              <StatusBadge status={agr.status} />
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">{agr.terms}</p>
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-              <span>Term: {agr.startDate} &rarr; {agr.endDate}</span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={agr.status === 'RENEWAL_REQUESTED'}
-                onClick={() => {
-                  const res = requestLeaseRenewal(agr.id);
-                  if (res.ok) toast.success(res.message);
-                }}
-              >
-                Request Renewal
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-};
+  const rentalAgreements = usePropertyStore((s) => s.rentalAgreements);
+  const [tab, setTab] = useState<'agreements' | 'renewals'>('agreements');
+  const [renewals, setRenewals] = useState<LeaseRenewalDto[]>([]);
+  const [loadingRenewals, setLoadingRenewals] = useState(true);
+  const [renewalModalLease, setRenewalModalLease] =
+    useState<RentalAgreement | null>(null);
 
-export const TenantPaymentsPage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { rentalAgreements, transactions, recordSimulatedPayment } = usePropertyStore();
-  const [method, setMethod] = useState<'UPI' | 'NETBANKING' | 'CARD'>('UPI');
-  const [receiptOpen, setReceiptOpen] = useState(false);
-  const [selectedReceipt, setSelectedReceipt] = useState<{
-    referenceCode: string;
-    propertyTitle?: string;
-    amount: number;
-    paymentMethod: string;
-    date: string;
-  } | null>(null);
-  const activeLease = rentalAgreements[0];
-  const rentTxns = transactions.filter((t) => t.type === 'RENT');
-
-  const handlePayRent = () => {
-    if (!activeLease) return;
-    const res = recordSimulatedPayment({
-      type: 'RENT',
-      propertyId: activeLease.propertyId,
-      propertyTitle: activeLease.propertyTitle,
-      payerId: currentUser?.id ?? 'tenant-001',
-      payerName: currentUser?.name ?? 'Demo Tenant',
-      payeeId: activeLease.ownerId,
-      payeeName: activeLease.ownerName,
-      amount: activeLease.monthlyRent,
-      paymentMethod: method,
-      description: `Simulated monthly rent payment for ${activeLease.propertyTitle}`,
-    });
-    if (res.ok && res.data) {
-      toast.success('Simulated rent payment logged! Visible in Owner & Finance dashboards.');
-      setSelectedReceipt(res.data);
-      setReceiptOpen(true);
+  const loadRenewals = useCallback(async () => {
+    setLoadingRenewals(true);
+    const res = await leaseRenewalService.listRenewals();
+    if (res.success && res.data) {
+      setRenewals(res.data.items);
     }
-  };
+    setLoadingRenewals(false);
+  }, []);
+
+  useEffect(() => {
+    void loadRenewals();
+  }, [loadRenewals]);
+
+  const pendingAgreementIds = new Set(
+    renewals.filter((r) => r.status === 'PENDING').map((r) => r.agreementId),
+  );
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Rent Payments (Simulated)" subtitle="Pay monthly rent in demo mode and view receipts." />
-      {activeLease && (
-        <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <Badge variant="warning">Next Rent Due: 5th Jan 2027</Badge>
-            <h3 className="mt-2 font-display text-2xl font-bold text-[#059669]">
-              {formatINR(activeLease.monthlyRent, 'RENT')}
-            </h3>
-            <p className="text-xs text-slate-500">{activeLease.propertyTitle}</p>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Tabs
+          activeTab={tab}
+          onChange={(id) => setTab(id as 'agreements' | 'renewals')}
+          tabs={[
+            { id: 'agreements', label: 'My Agreements' },
+            {
+              id: 'renewals',
+              label: 'Lease Renewals',
+              badge: renewals.filter((r) => r.status === 'PENDING').length,
+            },
+          ]}
+        />
+      </div>
+
+      {tab === 'agreements' ? (
+        <TenantAgreements
+          onRenewLease={(agr) =>
+            setRenewalModalLease({
+              ...agr,
+              documentName: agr.documentName ?? undefined,
+            })
+          }
+        />
+      ) : (
+        <div className="space-y-6">
+          <PageHeader
+            title="Lease Renewals"
+            subtitle="Review lease expiry countdowns and submit renewal requests without altering active terms until owner approval."
+          />
+
+          <div className="space-y-3">
+            {rentalAgreements.map((agr) => (
+              <LeaseExpiryCard
+                key={agr.id}
+                agreement={agr}
+                hasPendingRenewal={pendingAgreementIds.has(agr.id)}
+                onRenewLease={(lease) => setRenewalModalLease(lease)}
+              />
+            ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={method} onChange={(e) => setMethod(e.target.value as 'UPI' | 'NETBANKING' | 'CARD')} className="w-40">
-              <option value="UPI">Simulated UPI</option>
-              <option value="NETBANKING">NetBanking</option>
-              <option value="CARD">Debit / Credit Card</option>
-            </Select>
-            <Button variant="secondary" onClick={handlePayRent}>
-              <CreditCard className="h-4 w-4" /> Pay Demo Rent
-            </Button>
-          </div>
-        </Card>
+
+          <LeaseRenewalHistory
+            renewals={renewals}
+            loading={loadingRenewals}
+            onWithdrawn={(updated) =>
+              setRenewals((prev) =>
+                prev.map((item) => (item.id === updated.id ? updated : item)),
+              )
+            }
+          />
+        </div>
       )}
 
-      <DataTable
-        data={rentTxns as unknown as Record<string, unknown>[]}
-        exportFilename="tenant-rent-history"
-        columns={[
-          { key: 'referenceCode', header: 'Ref Code' },
-          { key: 'propertyTitle', header: 'Property' },
-          { key: 'amount', header: 'Amount', render: (r) => formatINR(Number(r.amount)) },
-          { key: 'paymentMethod', header: 'Method' },
-          { key: 'date', header: 'Date', sortable: true },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'receipt',
-            header: 'Receipt',
-            render: (r) => (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSelectedReceipt({
-                    referenceCode: String(r.referenceCode),
-                    propertyTitle: String(r.propertyTitle),
-                    amount: Number(r.amount),
-                    paymentMethod: String(r.paymentMethod),
-                    date: String(r.date),
-                  });
-                  setReceiptOpen(true);
-                }}
-              >
-                View Receipt
-              </Button>
-            ),
-          },
-        ]}
-      />
-
-      <Modal open={receiptOpen} onClose={() => setReceiptOpen(false)} title="Simulated Rent Receipt">
-        <div className="space-y-3 text-sm">
-          <p className="font-semibold text-[#059669]">Payment Recorded in Demo Ledger</p>
-          <p>Reference: <strong>{selectedReceipt?.referenceCode ?? 'EH-SIM'}</strong></p>
-          <p>Property: {selectedReceipt?.propertyTitle ?? activeLease?.propertyTitle}</p>
-          <p>Amount: {selectedReceipt ? formatINR(selectedReceipt.amount) : activeLease ? formatINR(activeLease.monthlyRent) : '—'}</p>
-          <p>Method: {selectedReceipt?.paymentMethod ?? method} &bull; Date: {selectedReceipt?.date ?? 'Today'}</p>
-          <p className="text-xs text-slate-500">Note: This is a simulated receipt; no real funds were transferred.</p>
-        </div>
+      <Modal
+        open={Boolean(renewalModalLease)}
+        onClose={() => setRenewalModalLease(null)}
+        title="Request Lease Renewal"
+      >
+        {renewalModalLease && (
+          <LeaseRenewalForm
+            agreement={renewalModalLease}
+            onSubmitted={(created) => {
+              setRenewals((prev) => [created, ...prev]);
+              setRenewalModalLease(null);
+              setTab('renewals');
+            }}
+            onCancel={() => setRenewalModalLease(null)}
+          />
+        )}
       </Modal>
     </div>
   );
 };
 
-export const TenantMaintenancePage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, maintenanceRequests, createMaintenanceRequest } = usePropertyStore();
-  const rentProps = properties.filter((p) => p.intent === 'RENT');
-  const [propId, setPropId] = useState(rentProps[0]?.id ?? '');
-  const [category, setCategory] = useState<MaintenanceRequest['category']>('PLUMBING');
-  const [priority, setPriority] = useState<MaintenanceRequest['priority']>('MEDIUM');
-  const [title, setTitle] = useState('');
-  const [desc, setDesc] = useState('');
+export const TenantPaymentsPage: React.FC = () => <TenantRentPayments />;
 
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Maintenance Requests" subtitle="Log repair tickets; Property Owner sees and assigns them live." />
-      <Card>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!title.trim()) {
-              toast.error('Please enter a ticket title.');
-              return;
-            }
-            const res = createMaintenanceRequest({
-              propertyId: propId,
-              tenantId: currentUser?.id ?? 'tenant-001',
-              tenantName: currentUser?.name ?? 'Demo Tenant',
-              category,
-              priority,
-              title: title.trim(),
-              description: desc.trim() || 'Requested inspection by technician.',
-            });
-            if (res.ok) {
-              toast.success(res.message);
-              setTitle('');
-              setDesc('');
-            }
-          }}
-          className="grid gap-3 md:grid-cols-4"
-        >
-          <Select value={propId} onChange={(e) => setPropId(e.target.value)} className="md:col-span-2">
-            {rentProps.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-          </Select>
-          <Select value={category} onChange={(e) => setCategory(e.target.value as MaintenanceRequest['category'])}>
-            <option value="PLUMBING">Plumbing</option>
-            <option value="ELECTRICAL">Electrical</option>
-            <option value="HVAC">HVAC / AC</option>
-            <option value="APPLIANCE">Appliance</option>
-            <option value="GENERAL">General</option>
-          </Select>
-          <Select value={priority} onChange={(e) => setPriority(e.target.value as MaintenanceRequest['priority'])}>
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="URGENT">Urgent</option>
-          </Select>
-          <Input placeholder="Issue summary *" value={title} onChange={(e) => setTitle(e.target.value)} className="md:col-span-2" />
-          <Textarea rows={1} placeholder="Details..." value={desc} onChange={(e) => setDesc(e.target.value)} className="md:col-span-1" />
-          <Button type="submit" variant="secondary">Raise Ticket</Button>
-        </form>
-      </Card>
+export const TenantMaintenancePage: React.FC = () => <TenantMaintenance />;
 
-      <DataTable
-        data={maintenanceRequests as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'title', header: 'Ticket' },
-          { key: 'category', header: 'Category' },
-          { key: 'priority', header: 'Priority', render: (r) => <StatusBadge status={String(r.priority)} /> },
-          { key: 'assignedVendor', header: 'Assigned Vendor', render: (r) => String(r.assignedVendor || 'Unassigned') },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-        ]}
-      />
-    </div>
-  );
-};
-
-export const TenantMovePage: React.FC = () => {
-  const [checklist, setChecklist] = useState([
-    { item: 'Electrical switches & MCB inspection', checked: true },
-    { item: 'Plumbing & water pressure check', checked: true },
-    { item: 'Keys & access card handover (2 sets)', checked: true },
-    { item: 'Appliance serial inventory signed', checked: false },
-  ]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Move-In & Move-Out Checklists" subtitle="Track inspection items and security deposit refund status." />
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="space-y-3">
-          <h3 className="font-bold">Move-In Inspection Checklist</h3>
-          {checklist.map((c, idx) => (
-            <label
-              key={c.item}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 p-3 text-xs dark:border-slate-800"
-            >
-              <span className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={c.checked}
-                  onChange={() =>
-                    setChecklist((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, checked: !row.checked } : row)),
-                    )
-                  }
-                  className="accent-[#059669]"
-                />
-                {c.item}
-              </span>
-              <CheckCircle2 className={`h-4 w-4 ${c.checked ? 'text-[#059669]' : 'text-slate-300'}`} />
-            </label>
-          ))}
-        </Card>
-        <Card className="space-y-3">
-          <h3 className="font-bold">Move-Out &amp; Deposit Refund Tracker</h3>
-          <p className="text-xs text-slate-500">Security Deposit Protected: <strong className="text-[#059669]">Rs. 75,000</strong></p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => toast.success('Simulated move-out inspection request sent to owner.')}
-          >
-            Request Move-Out Inspection
-          </Button>
-        </Card>
-      </div>
-    </div>
-  );
-};
+export const TenantMovePage: React.FC = () => <TenantMoveManagement />;
 
 export const TenantSettingsPage: React.FC = () => <TenantProfile />;

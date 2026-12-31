@@ -136,6 +136,76 @@ enum VerificationPriority {
   URGENT
 }
 
+enum RentalAgreementStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  RENEWAL_REQUESTED
+  TERMINATED
+}
+
+enum RentPaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+}
+
+enum MaintenanceCategory {
+  PLUMBING
+  ELECTRICAL
+  CLEANING
+  REPAIRS
+  OTHER
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MaintenanceStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum LeaseRenewalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MoveRequestType {
+  MOVE_IN
+  MOVE_OUT
+}
+
+enum MoveStatus {
+  SUBMITTED
+  REQUESTED
+  INSPECTION_PENDING
+  OWNER_APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum InspectionStatus {
+  PENDING
+  SCHEDULED
+  PASSED
+  ISSUES_NOTED
+}
+
+enum DepositRefundStatus {
+  HELD_IN_ESCROW
+  PENDING_SETTLEMENT
+  PARTIAL_REFUND
+  REFUNDED
+}
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -165,10 +235,20 @@ model User {
   offerEvents     OfferTimelineEvent[]
   buyerPurchases  PropertyPurchase[]    @relation("BuyerPurchases")
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
-  tenantApps      RentalApplication[]   @relation("TenantApplications")
-  ownerApps       RentalApplication[]   @relation("OwnerRentalApplications")
+  tenantApps             RentalApplication[]   @relation("TenantApplications")
+  ownerApps              RentalApplication[]   @relation("OwnerRentalApplications")
   requestedVerifications VerificationRequest[] @relation("VerificationRequester")
   assignedVerifications  VerificationRequest[] @relation("VerificationOfficer")
+  tenantAgreements       RentalAgreement[]     @relation("TenantAgreements")
+  ownerAgreements        RentalAgreement[]     @relation("OwnerRentalAgreements")
+  tenantRentPays         RentPayment[]         @relation("TenantRentPayments")
+  ownerRentReceipts      RentPayment[]         @relation("OwnerRentReceipts")
+  tenantMaintenance      MaintenanceRequest[]  @relation("TenantMaintenanceRequests")
+  ownerMaintenance       MaintenanceRequest[]  @relation("OwnerMaintenanceRequests")
+  tenantRenewals         LeaseRenewalRequest[] @relation("TenantLeaseRenewals")
+  ownerRenewals          LeaseRenewalRequest[] @relation("OwnerLeaseRenewals")
+  tenantMoves            TenancyMoveRecord[]   @relation("TenantMoveRecords")
+  ownerMoves             TenancyMoveRecord[]   @relation("OwnerMoveRecords")
 
   @@index([role, status])
   @@map("users")
@@ -264,9 +344,14 @@ model Property {
   enquiries    PropertyEnquiry[]
   visits       PropertyVisit[]
   offers       PurchaseOffer[]
-  purchases    PropertyPurchase[]
-  rentalApps   RentalApplication[]
+  purchases            PropertyPurchase[]
+  rentalApps           RentalApplication[]
   verificationRequests VerificationRequest[]
+  rentalAgreements     RentalAgreement[]
+  rentPayments         RentPayment[]
+  maintenanceRequests  MaintenanceRequest[]
+  leaseRenewals        LeaseRenewalRequest[]
+  moveRecords          TenancyMoveRecord[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -579,4 +664,159 @@ model VerificationRequest {
   @@index([requesterId])
   @@index([assignedOfficerId])
   @@map("verification_requests")
+}
+
+model RentalAgreement {
+  id              String                @id @default(uuid()) @db.Uuid
+  propertyId      String                @map("property_id") @db.Uuid
+  tenantId        String                @map("tenant_id") @db.Uuid
+  ownerId         String                @map("owner_id") @db.Uuid
+  monthlyRent     Decimal               @map("monthly_rent") @db.Decimal(15, 2)
+  securityDeposit Decimal               @map("security_deposit") @db.Decimal(15, 2)
+  startDate       DateTime              @map("start_date") @db.Date
+  endDate         DateTime              @map("end_date") @db.Date
+  status          RentalAgreementStatus @default(ACTIVE)
+  terms           String                @db.Text
+  documentUrl     String?               @map("document_url") @db.VarChar(600)
+  documentName    String?               @map("document_name") @db.VarChar(255)
+  documentContent Bytes?                @map("document_content")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  property            Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant              User                 @relation("TenantAgreements", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner               User                 @relation("OwnerRentalAgreements", fields: [ownerId], references: [id], onDelete: Restrict)
+  rentPayments        RentPayment[]
+  maintenanceRequests MaintenanceRequest[]
+  leaseRenewals       LeaseRenewalRequest[]
+  moveRecords         TenancyMoveRecord[]
+
+  @@index([tenantId, status])
+  @@index([ownerId, status])
+  @@index([propertyId])
+  @@map("rental_agreements")
+}
+
+model RentPayment {
+  id                String            @id @default(uuid()) @db.Uuid
+  agreementId       String            @map("agreement_id") @db.Uuid
+  tenantId          String            @map("tenant_id") @db.Uuid
+  ownerId           String            @map("owner_id") @db.Uuid
+  propertyId        String            @map("property_id") @db.Uuid
+  amount            Decimal           @db.Decimal(15, 2)
+  currency          String            @default("INR") @db.VarChar(10)
+  billingMonth      String            @map("billing_month") @db.VarChar(7)
+  dueDate           DateTime          @map("due_date") @db.Date
+  paymentMethod     String            @map("payment_method") @db.VarChar(30)
+  status            RentPaymentStatus @default(PENDING)
+  idempotencyKey    String            @map("idempotency_key") @db.VarChar(120)
+  transactionRef    String            @unique @map("transaction_ref") @db.VarChar(100)
+  razorpayOrderId   String?           @map("razorpay_order_id") @db.VarChar(100)
+  razorpayPaymentId String?           @map("razorpay_payment_id") @db.VarChar(100)
+  receiptNumber     String?           @unique @map("receipt_number") @db.VarChar(80)
+  failureReason     String?           @map("failure_reason") @db.Text
+  paidAt            DateTime?         @map("paid_at")
+  verifiedAt        DateTime?         @map("verified_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantRentPayments", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerRentReceipts", fields: [ownerId], references: [id], onDelete: Restrict)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([agreementId, billingMonth, status])
+  @@index([tenantId, status])
+  @@map("rent_payments")
+}
+
+model MaintenanceRequest {
+  id             String              @id @default(uuid()) @db.Uuid
+  agreementId    String              @map("agreement_id") @db.Uuid
+  propertyId     String              @map("property_id") @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  ownerId        String              @map("owner_id") @db.Uuid
+  title          String              @db.VarChar(180)
+  description    String              @db.Text
+  category       MaintenanceCategory
+  priority       MaintenancePriority @default(MEDIUM)
+  status         MaintenanceStatus   @default(OPEN)
+  attachmentUrl  String?             @map("attachment_url") @db.Text
+  attachmentName String?             @map("attachment_name") @db.VarChar(255)
+  assignedVendor String?             @map("assigned_vendor") @db.VarChar(150)
+  estimatedCost  Decimal?            @map("estimated_cost") @db.Decimal(15, 2)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantMaintenanceRequests", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerMaintenanceRequests", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([ownerId, status])
+  @@index([propertyId])
+  @@map("maintenance_requests")
+}
+
+model LeaseRenewalRequest {
+  id                     String             @id @default(uuid()) @db.Uuid
+  agreementId            String             @map("agreement_id") @db.Uuid
+  propertyId             String             @map("property_id") @db.Uuid
+  tenantId               String             @map("tenant_id") @db.Uuid
+  ownerId                String             @map("owner_id") @db.Uuid
+  proposedDurationMonths Int                @map("proposed_duration_months")
+  proposedStartDate      DateTime           @map("proposed_start_date") @db.Date
+  proposedEndDate        DateTime           @map("proposed_end_date") @db.Date
+  message                String?            @db.Text
+  ownerDecisionNote      String?            @map("owner_decision_note") @db.Text
+  status                 LeaseRenewalStatus @default(PENDING)
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantLeaseRenewals", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerLeaseRenewals", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([ownerId, status])
+  @@index([agreementId, status])
+  @@map("lease_renewal_requests")
+}
+
+model TenancyMoveRecord {
+  id                      String              @id @default(uuid()) @db.Uuid
+  agreementId             String              @map("agreement_id") @db.Uuid
+  propertyId              String              @map("property_id") @db.Uuid
+  tenantId                String              @map("tenant_id") @db.Uuid
+  ownerId                 String              @map("owner_id") @db.Uuid
+  moveType                MoveRequestType     @map("move_type")
+  moveDate                DateTime            @map("move_date") @db.Date
+  keyHandoverConfirmed    Boolean             @default(false) @map("key_handover_confirmed")
+  electricityMeterReading Decimal?            @map("electricity_meter_reading") @db.Decimal(12, 2)
+  waterMeterReading       Decimal?            @map("water_meter_reading") @db.Decimal(12, 2)
+  checklistItems          Json?               @map("checklist_items")
+  reason                  String?             @db.Text
+  notes                   String?             @db.Text
+  inspectionStatus        InspectionStatus    @default(PENDING) @map("inspection_status")
+  ownerConfirmed          Boolean             @default(false) @map("owner_confirmed")
+  ownerConfirmedAt        DateTime?           @map("owner_confirmed_at")
+  depositAmount           Decimal             @map("deposit_amount") @db.Decimal(15, 2)
+  refundStatus            DepositRefundStatus @default(HELD_IN_ESCROW) @map("refund_status")
+  refundAmount            Decimal?            @map("refund_amount") @db.Decimal(15, 2)
+  refundReference         String?             @map("refund_reference") @db.VarChar(120)
+  status                  MoveStatus          @default(REQUESTED)
+  createdAt               DateTime            @default(now()) @map("created_at")
+  updatedAt               DateTime            @updatedAt @map("updated_at")
+
+  agreement RentalAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  property  Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant    User            @relation("TenantMoveRecords", fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User            @relation("OwnerMoveRecords", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, moveType, status])
+  @@index([agreementId, moveType])
+  @@map("tenancy_move_records")
 }

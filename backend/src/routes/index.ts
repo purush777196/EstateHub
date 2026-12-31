@@ -6,6 +6,12 @@ import sellerEnquiryRouter from '../modules/seller/sellerEnquiry.routes.js';
 import sellerNegotiationRouter from '../modules/seller/sellerNegotiation.routes.js';
 import sellerAnalyticsRouter from '../modules/seller/sellerAnalytics.routes.js';
 import buyerRouter from '../modules/buyer/buyer.routes.js';
+import ownerProfileRouter from '../modules/owner/ownerProfile.routes.js';
+import ownerPortfolioRouter from '../modules/owner/ownerPortfolio.routes.js';
+import ownerOccupancyRouter from '../modules/owner/ownerOccupancy.routes.js';
+import ownerTenantsRouter from '../modules/owner/ownerTenants.routes.js';
+import ownerApplicationsRouter from '../modules/owner/ownerApplications.routes.js';
+import ownerRentCollectionRouter from '../modules/owner/ownerRentCollection.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -14,9 +20,14 @@ import {
 } from '../modules/dashboards/dashboard.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
 import applicationStatusRouter from '../modules/tenant/applicationStatus.routes.js';
+import leaseRenewalRouter from '../modules/tenant/leaseRenewal.routes.js';
 import rentalApplicationRouter from '../modules/tenant/rentalApplication.routes.js';
 import rentalSearchRouter from '../modules/tenant/rentalSearch.routes.js';
 import savedRentalsRouter from '../modules/tenant/savedRentals.routes.js';
+import tenantAgreementRouter from '../modules/tenant/tenantAgreement.routes.js';
+import tenantMaintenanceRouter from '../modules/tenant/tenantMaintenance.routes.js';
+import tenantMoveRouter from '../modules/tenant/tenantMove.routes.js';
+import tenantPaymentRouter from '../modules/tenant/tenantPayment.routes.js';
 import tenantProfileRouter from '../modules/tenant/tenantProfile.routes.js';
 import verificationProfileRouter from '../modules/verification/verificationProfile.routes.js';
 import verificationRequestRouter from '../modules/verification/verificationRequest.routes.js';
@@ -40,7 +51,18 @@ apiRouter.use('/tenant/rentals', rentalSearchRouter);
 apiRouter.use('/tenant/saved-rentals', savedRentalsRouter);
 apiRouter.use('/tenant/applications', rentalApplicationRouter);
 apiRouter.use('/tenant/applications', applicationStatusRouter);
+apiRouter.use('/tenant/agreements', tenantAgreementRouter);
+apiRouter.use('/tenant/payments', tenantPaymentRouter);
+apiRouter.use('/tenant/maintenance', tenantMaintenanceRouter);
+apiRouter.use('/tenant/lease-renewals', leaseRenewalRouter);
+apiRouter.use('/tenant', tenantMoveRouter);
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
+apiRouter.use('/owner/profile', ownerProfileRouter);
+apiRouter.use('/owner/properties', ownerPortfolioRouter);
+apiRouter.use('/owner/occupancy', ownerOccupancyRouter);
+apiRouter.use('/owner/tenants', ownerTenantsRouter);
+apiRouter.use('/owner/applications', ownerApplicationsRouter);
+apiRouter.use('/owner/rent-collection', ownerRentCollectionRouter);
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
