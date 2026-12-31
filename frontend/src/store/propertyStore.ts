@@ -661,6 +661,7 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
   submitRentalApplication: (payload) => {
     const prop = get().properties.find((p) => p.id === payload.propertyId);
     if (!prop) return { ok: false, message: 'Rental property not found.' };
+    const now = new Date().toISOString();
     const app: RentalApplication = {
       id: `rapp-${Date.now()}`,
       propertyId: prop.id,
@@ -677,7 +678,18 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
       employmentInfo: payload.employmentInfo,
       status: 'SUBMITTED',
       notes: payload.notes,
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt: now,
+      updatedAt: now,
+      timeline: [
+        {
+          id: `rapp-evt-${Date.now()}`,
+          status: 'SUBMITTED',
+          action: 'Application Submitted',
+          actor: payload.tenantName,
+          date: now,
+          note: payload.notes,
+        },
+      ],
     };
     set((s) => ({ rentalApplications: [app, ...s.rentalApplications] }));
     useNotificationStore.getState().addNotification({
@@ -698,7 +710,37 @@ export const usePropertyStore = create<PropertyStoreState>((set, get) => ({
         message: `Invalid application transition from ${app.status} to ${nextStatus}.`,
       };
     }
-    const updated: RentalApplication = { ...app, status: nextStatus };
+    const now = new Date().toISOString();
+    const existingTimeline = app.timeline ?? [
+      {
+        id: `submitted-${app.id}`,
+        status: 'SUBMITTED' as RentalApplicationStatus,
+        action: 'Application Submitted',
+        actor: app.tenantName,
+        date: app.createdAt,
+        note: app.notes,
+      },
+    ];
+    const updated: RentalApplication = {
+      ...app,
+      status: nextStatus,
+      updatedAt: now,
+      timeline: [
+        ...existingTimeline,
+        {
+          id: `rapp-evt-${Date.now()}`,
+          status: nextStatus,
+          action:
+            nextStatus === 'WITHDRAWN'
+              ? 'Application Withdrawn'
+              : nextStatus === 'UNDER_REVIEW'
+                ? 'Moved to Under Review'
+                : `Application ${nextStatus.charAt(0) + nextStatus.slice(1).toLowerCase()}`,
+          actor: nextStatus === 'WITHDRAWN' ? app.tenantName : app.ownerName,
+          date: now,
+        },
+      ],
+    };
     set((s) => ({
       rentalApplications: s.rentalApplications.map((a) => (a.id === id ? updated : a)),
     }));

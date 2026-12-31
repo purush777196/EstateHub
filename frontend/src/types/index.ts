@@ -221,6 +221,15 @@ export interface PropertyOffer {
   createdAt: string;
 }
 
+export interface RentalApplicationTimelineEvent {
+  id: string;
+  status: RentalApplicationStatus;
+  action: string;
+  actor: string;
+  date: string;
+  note?: string;
+}
+
 export interface RentalApplication {
   id: string;
   propertyId: string;
@@ -237,7 +246,10 @@ export interface RentalApplication {
   employmentInfo: string;
   status: RentalApplicationStatus;
   notes?: string;
+  rejectionReason?: string;
   createdAt: string;
+  updatedAt?: string;
+  timeline?: RentalApplicationTimelineEvent[];
 }
 
 export interface RentalAgreement {

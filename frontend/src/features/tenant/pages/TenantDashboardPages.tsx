@@ -14,6 +14,7 @@ import { Badge, Button, Card, Input, Modal, Select, StatusBadge, Tabs, Textarea 
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
+import { TenantApplications } from '@/features/tenant/components/TenantApplications';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
 import { useAuthStore } from '@/store/authStore';
@@ -85,48 +86,19 @@ export const TenantDiscoverPage: React.FC = () => {
 };
 
 export const TenantApplicationsPage: React.FC = () => {
-  const { rentalApplications, transitionRentalApplication } = usePropertyStore();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Rental Applications" subtitle="Apply for rental units or withdraw pending applications." />
+      <PageHeader title="Rental Applications" subtitle="Apply for rental units, track application progress, or withdraw pending applications." />
       <Card className="space-y-3">
         <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
           Submit Rental Application
         </h3>
-        <RentalApplicationForm />
+        <RentalApplicationForm onSubmitted={() => setRefreshKey((k) => k + 1)} />
       </Card>
 
-      <DataTable
-        data={rentalApplications as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'propertyTitle', header: 'Property', sortable: true },
-          { key: 'propertyCity', header: 'City' },
-          { key: 'monthlyRent', header: 'Rent', render: (r) => formatINR(Number(r.monthlyRent), 'RENT') },
-          { key: 'moveInDate', header: 'Move-In' },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-          {
-            key: 'actions',
-            header: 'Actions',
-            render: (r) =>
-              r.status === 'SUBMITTED' || r.status === 'UNDER_REVIEW' ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const res = transitionRentalApplication(String(r.id), 'WITHDRAWN');
-                    if (res.ok) toast.success(res.message);
-                    else toast.error(res.message);
-                  }}
-                >
-                  Withdraw
-                </Button>
-              ) : (
-                <span className="text-xs text-slate-400">—</span>
-              ),
-          },
-        ]}
-      />
+      <TenantApplications refreshKey={refreshKey} />
     </div>
   );
 };
