@@ -8,19 +8,18 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
-import { DataTable, StatCard } from '@/components/dashboard';
-import { Button, Card, Input, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
+import { StatCard } from '@/components/dashboard';
+import { Button, Card, StatusBadge, Tabs } from '@/components/ui';
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
 import { TenantAgreements } from '@/features/tenant/components/TenantAgreements';
 import { TenantApplications } from '@/features/tenant/components/TenantApplications';
+import { TenantMaintenance } from '@/features/tenant/components/TenantMaintenance';
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { TenantRentPayments } from '@/features/tenant/components/TenantRentPayments';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
-import { useAuthStore } from '@/store/authStore';
 import { usePropertyStore } from '@/store/propertyStore';
-import type { MaintenanceRequest } from '@/types';
 import { formatINR } from '@/utils';
 
 export const TenantOverviewPage: React.FC = () => {
@@ -108,81 +107,7 @@ export const TenantRentalAgreementPage: React.FC = () => <TenantAgreements />;
 
 export const TenantPaymentsPage: React.FC = () => <TenantRentPayments />;
 
-export const TenantMaintenancePage: React.FC = () => {
-  const currentUser = useAuthStore((s) => s.currentUser);
-  const { properties, maintenanceRequests, createMaintenanceRequest } = usePropertyStore();
-  const rentProps = properties.filter((p) => p.intent === 'RENT');
-  const [propId, setPropId] = useState(rentProps[0]?.id ?? '');
-  const [category, setCategory] = useState<MaintenanceRequest['category']>('PLUMBING');
-  const [priority, setPriority] = useState<MaintenanceRequest['priority']>('MEDIUM');
-  const [title, setTitle] = useState('');
-  const [desc, setDesc] = useState('');
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Maintenance Requests" subtitle="Log repair tickets; Property Owner sees and assigns them live." />
-      <Card>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!title.trim()) {
-              toast.error('Please enter a ticket title.');
-              return;
-            }
-            const res = createMaintenanceRequest({
-              propertyId: propId,
-              tenantId: currentUser?.id ?? 'tenant-001',
-              tenantName: currentUser?.name ?? 'Demo Tenant',
-              category,
-              priority,
-              title: title.trim(),
-              description: desc.trim() || 'Requested inspection by technician.',
-            });
-            if (res.ok) {
-              toast.success(res.message);
-              setTitle('');
-              setDesc('');
-            }
-          }}
-          className="grid gap-3 md:grid-cols-4"
-        >
-          <Select value={propId} onChange={(e) => setPropId(e.target.value)} className="md:col-span-2">
-            {rentProps.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-          </Select>
-          <Select value={category} onChange={(e) => setCategory(e.target.value as MaintenanceRequest['category'])}>
-            <option value="PLUMBING">Plumbing</option>
-            <option value="ELECTRICAL">Electrical</option>
-            <option value="HVAC">HVAC / AC</option>
-            <option value="APPLIANCE">Appliance</option>
-            <option value="GENERAL">General</option>
-          </Select>
-          <Select value={priority} onChange={(e) => setPriority(e.target.value as MaintenanceRequest['priority'])}>
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="URGENT">Urgent</option>
-          </Select>
-          <Input placeholder="Issue summary *" value={title} onChange={(e) => setTitle(e.target.value)} className="md:col-span-2" />
-          <Textarea rows={1} placeholder="Details..." value={desc} onChange={(e) => setDesc(e.target.value)} className="md:col-span-1" />
-          <Button type="submit" variant="secondary">Raise Ticket</Button>
-        </form>
-      </Card>
-
-      <DataTable
-        data={maintenanceRequests as unknown as Record<string, unknown>[]}
-        columns={[
-          { key: 'title', header: 'Ticket' },
-          { key: 'category', header: 'Category' },
-          { key: 'priority', header: 'Priority', render: (r) => <StatusBadge status={String(r.priority)} /> },
-          { key: 'assignedVendor', header: 'Assigned Vendor', render: (r) => String(r.assignedVendor || 'Unassigned') },
-          { key: 'status', header: 'Status', render: (r) => <StatusBadge status={String(r.status)} /> },
-        ]}
-      />
-    </div>
-  );
-};
+export const TenantMaintenancePage: React.FC = () => <TenantMaintenance />;
 
 export const TenantMovePage: React.FC = () => {
   const [checklist, setChecklist] = useState([
