@@ -189,7 +189,8 @@ describe('PR 094 – Featured Property Management', () => {
     // Default excludes expired entries
     expect(await screen.findByText('Jubilee Emerald Villa')).toBeInTheDocument();
     expect(screen.queryByText('Expired Promo Residence')).not.toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
+    const activeCard = screen.getByTestId('featured-property-card-prop-pub-1');
+    expect(within(activeCard).getByText('Active')).toBeInTheDocument();
 
     // Switching filter to Expired Only reveals the expired listing with Expired badge
     fireEvent.change(screen.getByLabelText('Filter featured status'), {
