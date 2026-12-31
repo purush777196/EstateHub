@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Megaphone, MousePointerClick, Sparkles, Target, TrendingUp } from 'lucide-react';
+import { Megaphone, MousePointerClick, Sparkles, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { ChartCard, StatCard } from '@/components/dashboard';
-import { Card } from '@/components/ui';
 import { AdvertisementManager } from '@/features/marketing/components/AdvertisementManager';
+import { AudienceManager } from '@/features/marketing/components/AudienceManager';
 import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal';
 import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
@@ -134,26 +134,11 @@ export const MarketingFeaturedPromosPage: React.FC = () => {
 };
 
 export const MarketingAdsAudiencePage: React.FC = () => {
-  const segments = [
-    { name: 'NRI & Luxury Villa Buyers', cities: 'Hyderabad, Bengaluru, Mumbai', budget: 'Rs. 1.5 Cr+', size: '14,200' },
-    { name: 'Capital Corridor Plot Investors', cities: 'Vijayawada, Amaravati, Guntur', budget: 'Rs. 30L – 90L', size: '22,800' },
-    { name: 'IT Park Rental Seekers', cities: 'Pune, Bengaluru, Hyderabad', budget: 'Rs. 25k – 55k/mo', size: '31,500' },
-  ];
-
   return (
     <div className="space-y-6">
       <PageHeader title="Advertisement Placements & Audience Segments" subtitle="Manage promotional banners and target buyer segments." />
       <AdvertisementManager />
-      <div className="grid gap-4 md:grid-cols-3">
-        {segments.map((seg) => (
-          <Card key={seg.name} className="space-y-2">
-            <Target className="h-5 w-5 text-[#059669]" />
-            <h3 className="font-bold">{seg.name}</h3>
-            <p className="text-xs text-slate-500">{seg.cities}</p>
-            <p className="text-xs font-semibold text-[#059669]">{seg.budget} &bull; Est. Reach {seg.size}</p>
-          </Card>
-        ))}
-      </div>
+      <AudienceManager />
     </div>
   );
 };
