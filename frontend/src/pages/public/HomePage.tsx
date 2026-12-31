@@ -20,6 +20,7 @@ import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { CATEGORY_LABELS, SUPPORTED_CITIES } from '@/constants';
 import { DEMO_BLOG_POSTS, DEMO_FAQS } from '@/data/operations';
 import { DEMO_AGENTS, DEMO_BUILDERS } from '@/data/users';
+import { featuredPropertyService } from '@/features/marketing/services/featuredProperty.service';
 import { usePropertyStore } from '@/store/propertyStore';
 import type { ListingIntent, PropertyCategory } from '@/types';
 
@@ -34,7 +35,7 @@ export const HomePage: React.FC = () => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
 
   const published = properties.filter((p) => p.listingStatus === 'PUBLISHED');
-  const featured = published.filter((p) => p.isFeatured).slice(0, 6);
+  const featured = featuredPropertyService.getHomepageFeaturedProperties(published, 6);
   const trending = published.filter((p) => p.isTrending).slice(0, 3);
   const luxury = published.filter((p) => p.isLuxury).slice(0, 3);
   const recent = published.slice(0, 3);
