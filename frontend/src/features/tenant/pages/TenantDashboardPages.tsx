@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
@@ -9,7 +9,10 @@ import {
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { StatCard } from '@/components/dashboard';
-import { Button, Card, StatusBadge, Tabs } from '@/components/ui';
+import { Button, Card, Modal, StatusBadge, Tabs } from '@/components/ui';
+import { LeaseExpiryCard } from '@/features/tenant/components/LeaseExpiryCard';
+import { LeaseRenewalForm } from '@/features/tenant/components/LeaseRenewalForm';
+import { LeaseRenewalHistory } from '@/features/tenant/components/LeaseRenewalHistory';
 import { RentalApplicationForm } from '@/features/tenant/components/RentalApplicationForm';
 import { RentalDiscovery } from '@/features/tenant/components/RentalDiscovery';
 import { SavedRentals } from '@/features/tenant/components/SavedRentals';
@@ -19,7 +22,12 @@ import { TenantMaintenance } from '@/features/tenant/components/TenantMaintenanc
 import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { TenantRentPayments } from '@/features/tenant/components/TenantRentPayments';
 import { useSavedRentals } from '@/features/tenant/hooks/useSavedRentals';
+import {
+  leaseRenewalService,
+  type LeaseRenewalDto,
+} from '@/features/tenant/services/leaseRenewal.service';
 import { usePropertyStore } from '@/store/propertyStore';
+import type { RentalAgreement } from '@/types';
 import { formatINR } from '@/utils';
 
 export const TenantOverviewPage: React.FC = () => {
@@ -103,7 +111,107 @@ export const TenantApplicationsPage: React.FC = () => {
   );
 };
 
-export const TenantRentalAgreementPage: React.FC = () => <TenantAgreements />;
+export const TenantRentalAgreementPage: React.FC = () => {
+  const rentalAgreements = usePropertyStore((s) => s.rentalAgreements);
+  const [tab, setTab] = useState<'agreements' | 'renewals'>('agreements');
+  const [renewals, setRenewals] = useState<LeaseRenewalDto[]>([]);
+  const [loadingRenewals, setLoadingRenewals] = useState(true);
+  const [renewalModalLease, setRenewalModalLease] =
+    useState<RentalAgreement | null>(null);
+
+  const loadRenewals = useCallback(async () => {
+    setLoadingRenewals(true);
+    const res = await leaseRenewalService.listRenewals();
+    if (res.success && res.data) {
+      setRenewals(res.data.items);
+    }
+    setLoadingRenewals(false);
+  }, []);
+
+  useEffect(() => {
+    void loadRenewals();
+  }, [loadRenewals]);
+
+  const pendingAgreementIds = new Set(
+    renewals.filter((r) => r.status === 'PENDING').map((r) => r.agreementId),
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Tabs
+          activeTab={tab}
+          onChange={(id) => setTab(id as 'agreements' | 'renewals')}
+          tabs={[
+            { id: 'agreements', label: 'My Agreements' },
+            {
+              id: 'renewals',
+              label: 'Lease Renewals',
+              badge: renewals.filter((r) => r.status === 'PENDING').length,
+            },
+          ]}
+        />
+      </div>
+
+      {tab === 'agreements' ? (
+        <TenantAgreements
+          onRenewLease={(agr) =>
+            setRenewalModalLease({
+              ...agr,
+              documentName: agr.documentName ?? undefined,
+            })
+          }
+        />
+      ) : (
+        <div className="space-y-6">
+          <PageHeader
+            title="Lease Renewals"
+            subtitle="Review lease expiry countdowns and submit renewal requests without altering active terms until owner approval."
+          />
+
+          <div className="space-y-3">
+            {rentalAgreements.map((agr) => (
+              <LeaseExpiryCard
+                key={agr.id}
+                agreement={agr}
+                hasPendingRenewal={pendingAgreementIds.has(agr.id)}
+                onRenewLease={(lease) => setRenewalModalLease(lease)}
+              />
+            ))}
+          </div>
+
+          <LeaseRenewalHistory
+            renewals={renewals}
+            loading={loadingRenewals}
+            onWithdrawn={(updated) =>
+              setRenewals((prev) =>
+                prev.map((item) => (item.id === updated.id ? updated : item)),
+              )
+            }
+          />
+        </div>
+      )}
+
+      <Modal
+        open={Boolean(renewalModalLease)}
+        onClose={() => setRenewalModalLease(null)}
+        title="Request Lease Renewal"
+      >
+        {renewalModalLease && (
+          <LeaseRenewalForm
+            agreement={renewalModalLease}
+            onSubmitted={(created) => {
+              setRenewals((prev) => [created, ...prev]);
+              setRenewalModalLease(null);
+              setTab('renewals');
+            }}
+            onCancel={() => setRenewalModalLease(null)}
+          />
+        )}
+      </Modal>
+    </div>
+  );
+};
 
 export const TenantPaymentsPage: React.FC = () => <TenantRentPayments />;
 

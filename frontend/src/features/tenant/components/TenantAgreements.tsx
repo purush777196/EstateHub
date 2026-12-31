@@ -20,7 +20,13 @@ import { ENV_CONFIG } from '@/services/apiClient';
 import { usePropertyStore } from '@/store/propertyStore';
 import { formatINR } from '@/utils';
 
-export const TenantAgreements: React.FC = () => {
+export interface TenantAgreementsProps {
+  onRenewLease?: (agreement: TenantRentalAgreementDto) => void;
+}
+
+export const TenantAgreements: React.FC<TenantAgreementsProps> = ({
+  onRenewLease,
+}) => {
   const requestLeaseRenewal = usePropertyStore((s) => s.requestLeaseRenewal);
   const [agreements, setAgreements] = useState<TenantRentalAgreementDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -272,6 +278,16 @@ export const TenantAgreements: React.FC = () => {
                   <Download className="h-3.5 w-3.5" />
                   {downloadingId === agr.id ? 'Downloading...' : 'Download PDF'}
                 </Button>
+                {onRenewLease && agr.status !== 'EXPIRED' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onRenewLease(agr)}
+                  >
+                    Renew Lease
+                  </Button>
+                )}
               </div>
             </Card>
           ))}
