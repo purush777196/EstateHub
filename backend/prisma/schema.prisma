@@ -119,6 +119,23 @@ enum RentalApplicationStatus {
   WITHDRAWN
 }
 
+enum VerificationStatus {
+  PENDING
+  IN_REVIEW
+  DOCUMENTS_REQUIRED
+  INSPECTION_SCHEDULED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum VerificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 enum RentalAgreementStatus {
   ACTIVE
   EXPIRING_SOON
@@ -189,7 +206,6 @@ enum DepositRefundStatus {
   PARTIAL_REFUND
   REFUNDED
 }
-
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique @db.VarChar(255)
@@ -219,18 +235,20 @@ model User {
   offerEvents     OfferTimelineEvent[]
   buyerPurchases  PropertyPurchase[]    @relation("BuyerPurchases")
   sellerPurchases PropertyPurchase[]    @relation("SellerPurchases")
-  tenantApps       RentalApplication[]   @relation("TenantApplications")
-  ownerApps        RentalApplication[]   @relation("OwnerRentalApplications")
-  tenantAgreements  RentalAgreement[]     @relation("TenantAgreements")
-  ownerAgreements   RentalAgreement[]     @relation("OwnerRentalAgreements")
-  tenantRentPays     RentPayment[]          @relation("TenantRentPayments")
-  ownerRentReceipts  RentPayment[]          @relation("OwnerRentReceipts")
-  tenantMaintenance  MaintenanceRequest[]   @relation("TenantMaintenanceRequests")
-  ownerMaintenance   MaintenanceRequest[]   @relation("OwnerMaintenanceRequests")
-  tenantRenewals     LeaseRenewalRequest[]  @relation("TenantLeaseRenewals")
-  ownerRenewals      LeaseRenewalRequest[]  @relation("OwnerLeaseRenewals")
-  tenantMoves        TenancyMoveRecord[]    @relation("TenantMoveRecords")
-  ownerMoves         TenancyMoveRecord[]    @relation("OwnerMoveRecords")
+  tenantApps             RentalApplication[]   @relation("TenantApplications")
+  ownerApps              RentalApplication[]   @relation("OwnerRentalApplications")
+  requestedVerifications VerificationRequest[] @relation("VerificationRequester")
+  assignedVerifications  VerificationRequest[] @relation("VerificationOfficer")
+  tenantAgreements       RentalAgreement[]     @relation("TenantAgreements")
+  ownerAgreements        RentalAgreement[]     @relation("OwnerRentalAgreements")
+  tenantRentPays         RentPayment[]         @relation("TenantRentPayments")
+  ownerRentReceipts      RentPayment[]         @relation("OwnerRentReceipts")
+  tenantMaintenance      MaintenanceRequest[]  @relation("TenantMaintenanceRequests")
+  ownerMaintenance       MaintenanceRequest[]  @relation("OwnerMaintenanceRequests")
+  tenantRenewals         LeaseRenewalRequest[] @relation("TenantLeaseRenewals")
+  ownerRenewals          LeaseRenewalRequest[] @relation("OwnerLeaseRenewals")
+  tenantMoves            TenancyMoveRecord[]   @relation("TenantMoveRecords")
+  ownerMoves             TenancyMoveRecord[]   @relation("OwnerMoveRecords")
 
   @@index([role, status])
   @@map("users")
@@ -326,13 +344,14 @@ model Property {
   enquiries    PropertyEnquiry[]
   visits       PropertyVisit[]
   offers       PurchaseOffer[]
-  purchases        PropertyPurchase[]
-  rentalApps       RentalApplication[]
-  rentalAgreements    RentalAgreement[]
-  rentPayments        RentPayment[]
-  maintenanceRequests MaintenanceRequest[]
-  leaseRenewals       LeaseRenewalRequest[]
-  moveRecords         TenancyMoveRecord[]
+  purchases            PropertyPurchase[]
+  rentalApps           RentalApplication[]
+  verificationRequests VerificationRequest[]
+  rentalAgreements     RentalAgreement[]
+  rentPayments         RentPayment[]
+  maintenanceRequests  MaintenanceRequest[]
+  leaseRenewals        LeaseRenewalRequest[]
+  moveRecords          TenancyMoveRecord[]
 
   @@index([status, listingType, category])
   @@index([locationId])
@@ -621,6 +640,30 @@ model RentalApplication {
   @@index([ownerId, status])
   @@index([propertyId, tenantId])
   @@map("rental_applications")
+}
+
+model VerificationRequest {
+  id                String               @id @default(uuid()) @db.Uuid
+  propertyId        String               @map("property_id") @db.Uuid
+  requesterId       String               @map("requester_id") @db.Uuid
+  assignedOfficerId String?              @map("assigned_officer_id") @db.Uuid
+  status            VerificationStatus   @default(PENDING)
+  priority          VerificationPriority @default(MEDIUM)
+  notes             String?              @db.Text
+  submittedAt       DateTime             @default(now()) @map("submitted_at")
+  decidedAt         DateTime?            @map("decided_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  property        Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  requester       User     @relation("VerificationRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignedOfficer User?    @relation("VerificationOfficer", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority])
+  @@index([propertyId, status])
+  @@index([requesterId])
+  @@index([assignedOfficerId])
+  @@map("verification_requests")
 }
 
 model RentalAgreement {
