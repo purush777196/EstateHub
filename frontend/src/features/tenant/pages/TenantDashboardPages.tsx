@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/common';
 import { DataTable, StatCard } from '@/components/dashboard';
 import { PropertyCard } from '@/components/property';
 import { Badge, Button, Card, EmptyState, Input, Modal, Select, StatusBadge, Tabs, Textarea } from '@/components/ui';
-import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
+import { TenantProfile } from '@/features/tenant/components/TenantProfile';
 import { MarketplacePage } from '@/pages/public/MarketplacePage';
 import { useAuthStore } from '@/store/authStore';
 import { usePreferenceStore } from '@/store/preferenceStore';
@@ -454,4 +454,4 @@ export const TenantMovePage: React.FC = () => {
   );
 };
 
-export const TenantSettingsPage: React.FC = () => <UserProfileSettingsPage />;
+export const TenantSettingsPage: React.FC = () => <TenantProfile />;
