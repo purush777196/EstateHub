@@ -13,6 +13,7 @@ import {
   notificationsRouter,
 } from '../modules/dashboards/dashboard.routes.js';
 import propertiesRouter from '../modules/properties/properties.routes.js';
+import tenantProfileRouter from '../modules/tenant/tenantProfile.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -28,6 +29,7 @@ apiRouter.use('/seller/enquiries', sellerEnquiryRouter);
 apiRouter.use('/seller', sellerNegotiationRouter);
 apiRouter.use('/seller', sellerAnalyticsRouter);
 apiRouter.use('/seller', createRoleDashboardRouter('SELLER', 'Seller Dashboard'));
+apiRouter.use('/tenant/profile', tenantProfileRouter);
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
