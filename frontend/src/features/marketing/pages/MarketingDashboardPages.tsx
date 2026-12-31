@@ -3,13 +3,14 @@ import { Megaphone, MousePointerClick, Sparkles, Target, TrendingUp } from 'luci
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { ChartCard, StatCard } from '@/components/dashboard';
-import { Badge, Button, Card, Input } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
 import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal';
 import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
 import { CreateCampaign } from '@/features/marketing/components/CreateCampaign';
 import { EditCampaignModal } from '@/features/marketing/components/EditCampaignModal';
 import { FeaturedPropertyManager } from '@/features/marketing/components/FeaturedPropertyManager';
+import { PromotionManager } from '@/features/marketing/components/PromotionManager';
 import { campaignService } from '@/features/marketing/services/campaign.service';
 import { UserProfileSettingsPage } from '@/pages/auth/AuthPages';
 import { usePropertyStore } from '@/store/propertyStore';
@@ -119,41 +120,13 @@ export const MarketingCampaignsPage: React.FC = () => {
 };
 
 export const MarketingFeaturedPromosPage: React.FC = () => {
-  const [promoCode, setPromoCode] = useState('ESTATE2027');
-  const [promoDiscount, setPromoDiscount] = useState('15% Fee Waiver');
-  const [promos, setPromos] = useState([
-    { code: 'FESTIVE50', discount: '50% Stamp Assistance (Demo)', status: 'ACTIVE' },
-  ]);
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Featured Properties & Promotional Offers"
         subtitle="Promote eligible listings to the Home Page & manage promotional offers."
       />
-      <Card className="space-y-3">
-        <h3 className="text-sm font-bold">Create Promotional Offer</h3>
-        <div className="flex flex-wrap gap-2">
-          <Input value={promoCode} onChange={(e) => setPromoCode(e.target.value)} placeholder="Promo Code" className="w-40" />
-          <Input value={promoDiscount} onChange={(e) => setPromoDiscount(e.target.value)} placeholder="Offer Benefit" className="w-56" />
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              if (!promoCode.trim()) return;
-              setPromos((prev) => [{ code: promoCode.toUpperCase(), discount: promoDiscount, status: 'ACTIVE' }, ...prev]);
-              toast.success(`Promotion ${promoCode.toUpperCase()} activated.`);
-            }}
-          >
-            Add Promotion
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {promos.map((pr) => (
-            <Badge key={pr.code} variant="gold">{pr.code}: {pr.discount}</Badge>
-          ))}
-        </div>
-      </Card>
+      <PromotionManager />
       <FeaturedPropertyManager />
     </div>
   );
