@@ -61,6 +61,7 @@ import financeTransactionRouter from '../modules/finance/financeTransaction.rout
 import financeTransactionFilterRouter from '../modules/finance/financeTransactionFilter.routes.js';
 import paymentGatewayRouter from '../modules/finance/paymentGateway.routes.js';
 import paymentWebhookRouter from '../modules/finance/paymentWebhook.routes.js';
+import financeInvoiceRouter from '../modules/finance/financeInvoice.routes.js';
 import healthRouter from './health.routes.js';
 
 const apiRouter = Router();
@@ -126,6 +127,7 @@ apiRouter.use('/finance/transactions', financeTransactionRouter);
 apiRouter.use('/finance/transactions', financeTransactionFilterRouter);
 apiRouter.use('/finance/payments', paymentGatewayRouter);
 apiRouter.use('/finance/payments', paymentWebhookRouter);
+apiRouter.use('/finance/invoices', financeInvoiceRouter);
 apiRouter.use('/finance', createRoleDashboardRouter('FINANCE_MANAGER', 'Finance Dashboard'));
 apiRouter.use('/legal', createRoleDashboardRouter('LEGAL_OFFICER', 'Legal & Documentation Dashboard'));
 apiRouter.use('/marketing/campaigns', campaignRouter);
