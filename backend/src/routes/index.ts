@@ -37,6 +37,7 @@ import {
   createRoleDashboardRouter,
   notificationsRouter,
 } from '../modules/dashboards/dashboard.routes.js';
+import advertisementRouter from '../modules/marketing/advertisement.routes.js';
 import campaignRouter from '../modules/marketing/campaign.routes.js';
 import campaignBudgetRouter from '../modules/marketing/campaignBudget.routes.js';
 import campaignLifecycleRouter from '../modules/marketing/campaignLifecycle.routes.js';
@@ -165,6 +166,7 @@ apiRouter.use('/marketing/campaigns', campaignLifecycleRouter);
 apiRouter.use('/marketing/campaigns', campaignBudgetRouter);
 apiRouter.use('/marketing/featured-properties', featuredPropertyRouter);
 apiRouter.use('/marketing/promotions', promotionRouter);
+apiRouter.use('/marketing/advertisements', advertisementRouter);
 apiRouter.use('/marketing', createRoleDashboardRouter('MARKETING_MANAGER', 'Marketing Dashboard'));
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/admin', adminRouter);

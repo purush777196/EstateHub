@@ -3,7 +3,8 @@ import { Megaphone, MousePointerClick, Sparkles, Target, TrendingUp } from 'luci
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common';
 import { ChartCard, StatCard } from '@/components/dashboard';
-import { Badge, Card } from '@/components/ui';
+import { Card } from '@/components/ui';
+import { AdvertisementManager } from '@/features/marketing/components/AdvertisementManager';
 import { BudgetEditModal } from '@/features/marketing/components/BudgetEditModal';
 import { CampaignBudgetCard } from '@/features/marketing/components/CampaignBudgetCard';
 import { CampaignList } from '@/features/marketing/components/CampaignList';
@@ -141,12 +142,8 @@ export const MarketingAdsAudiencePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Advertisement Placements & Audience Segments" subtitle="Preview promotional banners and target buyer segments." />
-      <Card className="bg-gradient-to-r from-[#0F172A] to-emerald-900 text-white">
-        <Badge variant="gold">Banner Preview — Hero Placement</Badge>
-        <h3 className="mt-2 font-display text-xl font-bold">Festive Zero-Brokerage Demo Showcase Across 10 Cities</h3>
-        <p className="mt-1 text-xs text-slate-300">Active Schedule: Dec 2026 – Feb 2027 &bull; Placement: Public Home &amp; Search Sidebar</p>
-      </Card>
+      <PageHeader title="Advertisement Placements & Audience Segments" subtitle="Manage promotional banners and target buyer segments." />
+      <AdvertisementManager />
       <div className="grid gap-4 md:grid-cols-3">
         {segments.map((seg) => (
           <Card key={seg.name} className="space-y-2">
