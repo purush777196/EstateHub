@@ -8,6 +8,7 @@ import sellerAnalyticsRouter from '../modules/seller/sellerAnalytics.routes.js';
 import buyerRouter from '../modules/buyer/buyer.routes.js';
 import ownerProfileRouter from '../modules/owner/ownerProfile.routes.js';
 import ownerPortfolioRouter from '../modules/owner/ownerPortfolio.routes.js';
+import ownerOccupancyRouter from '../modules/owner/ownerOccupancy.routes.js';
 import {
   adminRouter,
   analyticsRouter,
@@ -41,6 +42,7 @@ apiRouter.use('/tenant/applications', rentalApplicationRouter);
 apiRouter.use('/tenant', createRoleDashboardRouter('TENANT', 'Tenant Dashboard'));
 apiRouter.use('/owner/profile', ownerProfileRouter);
 apiRouter.use('/owner/properties', ownerPortfolioRouter);
+apiRouter.use('/owner/occupancy', ownerOccupancyRouter);
 apiRouter.use('/owner', createRoleDashboardRouter('PROPERTY_OWNER', 'Property Owner Dashboard'));
 apiRouter.use('/agent', createRoleDashboardRouter('AGENT', 'Real Estate Agent Dashboard'));
 apiRouter.use('/builder', createRoleDashboardRouter('BUILDER', 'Builder & Developer Dashboard'));
