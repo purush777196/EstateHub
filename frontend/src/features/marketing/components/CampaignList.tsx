@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Megaphone, Pencil, RotateCcw, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  IndianRupee,
+  Megaphone,
+  Pencil,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { CampaignStatusActions } from '@/features/marketing/components/CampaignStatusActions';
+import { calculateBudgetMetrics } from '@/features/marketing/utils/budgetUtils';
 import type { MarketingCampaign } from '@/types';
 import { formatINR } from '@/utils';
 
@@ -20,6 +29,7 @@ export interface CampaignListProps {
   campaigns: MarketingCampaign[];
   loading?: boolean;
   onEditCampaign?: (campaign: MarketingCampaign) => void;
+  onManageBudget?: (campaign: MarketingCampaign) => void;
   onStatusUpdated?: (campaign: MarketingCampaign) => void;
   onToggleStatus?: (campaign: MarketingCampaign) => void;
 }
@@ -28,6 +38,7 @@ export const CampaignList: React.FC<CampaignListProps> = ({
   campaigns,
   loading = false,
   onEditCampaign,
+  onManageBudget,
   onStatusUpdated,
   onToggleStatus,
 }) => {
@@ -113,12 +124,13 @@ export const CampaignList: React.FC<CampaignListProps> = ({
         <div className="space-y-3">
           {filtered.map((c) => {
             const badge = STATUS_BADGE_CONFIG[c.status];
+            const budgetMetrics = calculateBudgetMetrics(c.budget, c.spent);
             return (
               <Card
                 key={c.id}
                 className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
               >
-                <div className="space-y-1.5">
+                <div className="flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-bold text-slate-900 dark:text-white">
                       {c.name}
@@ -127,6 +139,12 @@ export const CampaignList: React.FC<CampaignListProps> = ({
                     <Badge variant="default">
                       {c.objective.replace(/_/g, ' ')}
                     </Badge>
+                    {budgetMetrics.isNearLimit && (
+                      <Badge variant="warning">
+                        <AlertTriangle className="h-3 w-3" />
+                        {budgetMetrics.utilizationPercent}% Budget Used
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
                     {c.description}
@@ -137,16 +155,39 @@ export const CampaignList: React.FC<CampaignListProps> = ({
                     </span>
                     <span>City: {c.targetCity}</span>
                     <span>
-                      Budget: <strong className="text-[#059669]">{formatINR(c.budget)}</strong>
+                      Budget: <strong className="text-[#059669]">{formatINR(c.budget)}</strong>{' '}
+                      (Spent: {formatINR(budgetMetrics.spent)} • Left:{' '}
+                      {formatINR(budgetMetrics.remainingBudget)})
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       {c.startDate} &rarr; {c.endDate}
                     </span>
                   </div>
+                  <div className="h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className={`h-full ${
+                        budgetMetrics.isNearLimit ? 'bg-amber-500' : 'bg-[#059669]'
+                      }`}
+                      style={{ width: `${budgetMetrics.clampedPercent}%` }}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {onManageBudget &&
+                    c.status !== 'COMPLETED' &&
+                    c.status !== 'ARCHIVED' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onManageBudget(c)}
+                      >
+                        <IndianRupee className="h-3.5 w-3.5" /> Manage Budget
+                      </Button>
+                    )}
+
                   {onEditCampaign &&
                     c.status !== 'COMPLETED' &&
                     c.status !== 'ARCHIVED' && (
