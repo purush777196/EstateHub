@@ -6,7 +6,7 @@ import {
 } from '@prisma/client';
 import { z } from 'zod';
 
-const PROPERTY_TYPE_VALUES = [
+export const PROPERTY_TYPE_VALUES = [
   'ALL',
   'APARTMENT',
   'VILLA',
@@ -19,7 +19,7 @@ const PROPERTY_TYPE_VALUES = [
   'WAREHOUSE',
 ] as const;
 
-const optionalTrimmedString = (maxLength: number) =>
+export const optionalTrimmedString = (maxLength: number) =>
   z.preprocess(
     (val) => {
       if (val === undefined || val === null) return undefined;
@@ -29,7 +29,7 @@ const optionalTrimmedString = (maxLength: number) =>
     z.string().max(maxLength).optional(),
   );
 
-const optionalNonNegativeNumber = (label: string) =>
+export const optionalNonNegativeNumber = (label: string) =>
   z.preprocess(
     (val) => (val === '' || val === undefined || val === null ? undefined : val),
     z.coerce
@@ -39,7 +39,7 @@ const optionalNonNegativeNumber = (label: string) =>
       .optional(),
   );
 
-const amenitiesQuerySchema = z.preprocess((val) => {
+export const amenitiesQuerySchema = z.preprocess((val) => {
   if (val === undefined || val === null || val === '') return [];
   const rawItems = Array.isArray(val) ? val : String(val).split(',');
   const cleaned = rawItems
@@ -48,7 +48,7 @@ const amenitiesQuerySchema = z.preprocess((val) => {
   return Array.from(new Set(cleaned));
 }, z.array(z.string().max(100, 'Amenity name is too long')).max(20, 'Too many amenities selected').default([]));
 
-const propertyTypeQuerySchema = z.preprocess(
+export const propertyTypeQuerySchema = z.preprocess(
   (val) => {
     if (val === undefined || val === null) return undefined;
     const normalized = String(val).trim().toUpperCase();
@@ -98,7 +98,7 @@ export const propertyFilterSchema = z
 
 export type PropertyFilterQuery = z.infer<typeof propertyFilterSchema>;
 
-function mapPropertyTypeFilter(
+export function mapPropertyTypeFilter(
   propertyType: PropertyFilterQuery['propertyType'],
 ): Prisma.PropertyWhereInput['category'] | undefined {
   if (!propertyType || propertyType === 'ALL') return undefined;
@@ -106,6 +106,27 @@ function mapPropertyTypeFilter(
     return { in: [PropertyCategory.OFFICE, PropertyCategory.COMMERCIAL] };
   }
   return propertyType as PropertyCategory;
+}
+
+export function buildAmenitiesAndConditions(
+  amenities: string[],
+): Prisma.PropertyWhereInput[] {
+  return amenities.map((amenityTerm) => {
+    const slugCandidate = amenityTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    return {
+      amenities: {
+        some: {
+          amenity: {
+            OR: [
+              { name: { equals: amenityTerm, mode: 'insensitive' } },
+              { slug: { equals: slugCandidate, mode: 'insensitive' } },
+              { name: { contains: amenityTerm, mode: 'insensitive' } },
+            ],
+          },
+        },
+      },
+    };
+  });
 }
 
 export function buildPropertySearchWhere(
@@ -162,22 +183,7 @@ export function buildPropertySearchWhere(
   }
 
   if (filters.amenities.length > 0) {
-    where.AND = filters.amenities.map((amenityTerm) => {
-      const slugCandidate = amenityTerm.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      return {
-        amenities: {
-          some: {
-            amenity: {
-              OR: [
-                { name: { equals: amenityTerm, mode: 'insensitive' } },
-                { slug: { equals: slugCandidate, mode: 'insensitive' } },
-                { name: { contains: amenityTerm, mode: 'insensitive' } },
-              ],
-            },
-          },
-        },
-      };
-    });
+    where.AND = buildAmenitiesAndConditions(filters.amenities);
   }
 
   return where;
